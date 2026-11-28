@@ -26,6 +26,9 @@ MONO_SIZE="10.5"
 HEADER_SIZE="Compact"
 DENSITY="Standard"
 ICON_THEME="DreamOS"
+# Optional per-user override, one theme name per line. The sync timer honors it.
+ICON_THEME_FILE="$STATE_DIR/icon-theme"
+[ -s "$ICON_THEME_FILE" ] && ICON_THEME="$(tr -d '[:space:]' < "$ICON_THEME_FILE")"
 CURSOR_THEME="Vimix-cursors"
 CURSOR_SIZE="24"
 RADIUS_XS=6
@@ -151,6 +154,11 @@ sync() {
     apply_tk
     say "sync: restored CosmicTk values"
   fi
+
+  grep -q 'clip_floating_windows: true' "$COMP/appearance_settings" 2>/dev/null || {
+    apply_comp
+    say "sync: restored compositor clipping"
+  }
 
   [ "$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null | tr -d "'")" = "$ICON_THEME" ] || \
     gsettings set org.gnome.desktop.interface icon-theme "$ICON_THEME" 2>/dev/null || true
