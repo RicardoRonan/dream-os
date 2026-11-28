@@ -92,9 +92,13 @@ GTK 3/4, Flatpak and gsettings:
   regenerates the resolved theme on login or accent changes.
 - Window controls use a derived `DreamOS-Monochrome` theme. It inherits the
   Monochrome pack and replaces only minimize, maximize, restore and close with
-  16×16, 1.5px stroked glyphs. Close turns red on hover. The GTK block is
-  re-applied by the same timer that restores corner radii. The apply step sets
-  `decoration_preference: ClientSide` so apps draw controls with those assets.
+  16×16, 1.5px stroked glyphs, installed in both `scalable/actions` and
+  `actions/symbolic`. Close turns red on hover. COSMIC symlinks both `gtk.css`
+  files to one generated stylesheet, so each file is replaced with a wrapper
+  that imports that stylesheet and carries GTK3 or GTK4 specific rules. The
+  wrapper is re-applied by the same timer that restores corner radii. The
+  apply step sets `decoration_preference: ClientSide` so apps draw controls with
+  those assets.
 
 Apply with `just macos`; revert the live settings with `just macos-revert`.
 Window controls are separate: `just window-controls` applies them, and

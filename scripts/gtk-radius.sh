@@ -17,9 +17,11 @@ SELF="$(readlink -f "${BASH_SOURCE[0]}")"
 HERE="$(dirname "$SELF")"
 REPO="$(cd "$HERE/.." && pwd)"
 CSS_RADIUS="$REPO/configs/gtk/gtk-radius.css"
-CSS_CONTROLS="$REPO/configs/gtk/gtk-window-controls.css"
+CSS_CONTROLS_GTK3="$REPO/configs/gtk/gtk3-window-controls.css"
+CSS_CONTROLS_GTK4="$REPO/configs/gtk/gtk4-window-controls.css"
 [ -f "$HERE/gtk-radius.css" ] && CSS_RADIUS="$HERE/gtk-radius.css"
-[ -f "$HERE/gtk-window-controls.css" ] && CSS_CONTROLS="$HERE/gtk-window-controls.css"
+[ -f "$HERE/gtk3-window-controls.css" ] && CSS_CONTROLS_GTK3="$HERE/gtk3-window-controls.css"
+[ -f "$HERE/gtk4-window-controls.css" ] && CSS_CONTROLS_GTK4="$HERE/gtk4-window-controls.css"
 
 BEGIN_RADIUS='/* >>> dream-os-radius (managed by scripts/gtk-radius.sh) >>> */'
 END_RADIUS='/* <<< dream-os-radius <<< */'
@@ -27,7 +29,7 @@ BEGIN_CONTROLS='/* >>> dream-os-controls (managed by scripts/gtk-radius.sh) >>> 
 END_CONTROLS='/* <<< dream-os-controls <<< */'
 BLOCKS=(
   "radius|$BEGIN_RADIUS|$END_RADIUS|$CSS_RADIUS"
-  "controls|$BEGIN_CONTROLS|$END_CONTROLS|$CSS_CONTROLS"
+  "controls|$BEGIN_CONTROLS|$END_CONTROLS|controls"
 )
 TARGETS=(
   "$HOME/.config/gtk-3.0/gtk.css"
@@ -38,6 +40,36 @@ STATE_DIR="$HOME/.local/share/dream-os"
 QUIET=0
 
 say() { [ "$QUIET" = 1 ] || printf '%s\n' "$*"; }
+
+link_marker() {
+  case "$1" in
+    *gtk-3.0*) printf '%s' "$STATE_DIR/gtk-3.0.link-target" ;;
+    *gtk-4.0*) printf '%s' "$STATE_DIR/gtk-4.0.link-target" ;;
+    *) printf '' ;;
+  esac
+}
+
+# COSMIC points both gtk.css files at the same generated theme file. Replace
+# the symlink with a regular file that imports that theme, so each GTK version
+# can carry its own managed blocks.
+unwrap_link() {
+  local file="$1" target marker tmp cleaned
+  [ -L "$file" ] || return 0
+  target="$(readlink -f "$file")"
+  marker="$(link_marker "$file")"
+  [ -n "$marker" ] || return 0
+  mkdir -p "$STATE_DIR"
+  printf '%s\n' "$target" > "$marker"
+  if [ -f "$target" ]; then
+    cleaned="$(strip_from_text "$(cat "$target")" "$BEGIN_RADIUS" "$END_RADIUS")"
+    cleaned="$(strip_from_text "$cleaned" "$BEGIN_CONTROLS" "$END_CONTROLS")"
+    printf '%s\n' "$cleaned" > "$target"
+  fi
+  tmp="${file}.dream-os.$$"
+  printf '@import "%s";\n' "$target" > "$tmp"
+  mv "$tmp" "$file"
+  say "gtk-radius: unwrapped $file from $target"
+}
 
 strip_from_text() {
   local text="$1" begin="$2" end="$3"
@@ -57,12 +89,20 @@ strip_block() {
 apply_one() {
   local file="$1" current expected entry name begin end css body
   mkdir -p "$(dirname "$file")"
+  unwrap_link "$file"
   touch "$file"
   current="$(cat "$file")"
   expected="$current"
 
   for entry in "${BLOCKS[@]}"; do
     IFS='|' read -r name begin end css <<< "$entry"
+    if [ "$css" = controls ]; then
+      case "$file" in
+        *gtk-3.0*) css="$CSS_CONTROLS_GTK3" ;;
+        *gtk-4.0*) css="$CSS_CONTROLS_GTK4" ;;
+        *) echo "gtk-radius: unknown target $file" >&2; exit 1 ;;
+      esac
+    fi
     [ -f "$css" ] || { echo "gtk-radius: missing $css" >&2; exit 1; }
     expected="$(strip_from_text "$expected" "$begin" "$end")"
     body="$(cat "$css")"
@@ -87,7 +127,8 @@ install_watch() {
   mkdir -p "$UNIT_DIR" "$STATE_DIR"
   cp -f "$SELF" "$STATE_DIR/gtk-radius.sh"
   cp -f "$CSS_RADIUS" "$STATE_DIR/gtk-radius.css"
-  cp -f "$CSS_CONTROLS" "$STATE_DIR/gtk-window-controls.css"
+  cp -f "$CSS_CONTROLS_GTK3" "$STATE_DIR/gtk3-window-controls.css"
+  cp -f "$CSS_CONTROLS_GTK4" "$STATE_DIR/gtk4-window-controls.css"
   chmod +x "$STATE_DIR/gtk-radius.sh"
 
   cat > "$UNIT_DIR/dream-os-gtk-radius.service" <<'EOF'
@@ -126,8 +167,15 @@ EOF
 }
 
 remove_selected() {
-  local keep_radius="$1" f stripped
+  local keep_radius="$1" f marker stripped
   for f in "${TARGETS[@]}"; do
+    marker="$(link_marker "$f")"
+    if [ "$keep_radius" = 0 ] && [ -f "$marker" ]; then
+      ln -sfn "$(cat "$marker")" "$f"
+      rm -f "$marker"
+      say "gtk-radius: restored symlink $f"
+      continue
+    fi
     [ -f "$f" ] || continue
     stripped="$(cat "$f")"
     if [ "$keep_radius" = 0 ]; then
@@ -147,7 +195,8 @@ remove_all() {
     systemctl --user daemon-reload
   fi
   rm -f "$UNIT_DIR/dream-os-gtk-radius.path" "$UNIT_DIR/dream-os-gtk-radius.timer" "$UNIT_DIR/dream-os-gtk-radius.service"
-  rm -f "$STATE_DIR/gtk-radius.sh" "$STATE_DIR/gtk-radius.css" "$STATE_DIR/gtk-window-controls.css"
+  rm -f "$STATE_DIR/gtk-radius.sh" "$STATE_DIR/gtk-radius.css" \
+    "$STATE_DIR/gtk3-window-controls.css" "$STATE_DIR/gtk4-window-controls.css"
   rmdir "$STATE_DIR" 2>/dev/null || true
   say "gtk-radius: watch removed"
 }

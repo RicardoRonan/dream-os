@@ -59,6 +59,7 @@ check "GTK radius block" "grep -q 'dream-os-radius' $HOME/.config/gtk-4.0/gtk.cs
 check "GTK window-control block" "grep -q 'dream-os-controls' $HOME/.config/gtk-4.0/gtk.css"
 check "window-control icon theme" "test -f $HOME/.local/share/icons/DreamOS-Monochrome/index.theme"
 check "restore icon alias" "test -f $HOME/.local/share/icons/DreamOS-Monochrome/scalable/actions/view-restore-symbolic.svg"
+check "symbolic icon path" "test -f $HOME/.local/share/icons/DreamOS-Monochrome/actions/symbolic/window-close-symbolic.svg"
 check "min/max controls shown" "grep -qx true '$CFG/com.system76.CosmicTk/v1/show_minimize' && grep -qx true '$CFG/com.system76.CosmicTk/v1/show_maximize'"
 check "client-side decorations" "grep -qx ClientSide '$CFG/com.system76.CosmicComp/v1/decoration_preference'"
 check "button order" "gsettings get org.gnome.desktop.wm.preferences button-layout | grep -q ':minimize,maximize,close'"

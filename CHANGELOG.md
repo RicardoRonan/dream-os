@@ -81,6 +81,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`pop-os/cosmic-panel#656`) in `docs/perf.md`.
 
 ### Fixed
+- Window controls now resolve to the same thin glyphs in COSMIC, GTK and
+  browsers. COSMIC symlinked both `gtk.css` files to one generated stylesheet,
+  so shared CSS caused GTK3 parse errors and the GTK4 block overwrote GTK3.
+  Each version now uses a wrapper that imports the generated stylesheet and
+  carries its own block; icons are installed in both `scalable/actions` and
+  `actions/symbolic`.
 - Mouse back/forward buttons no longer navigate twice in browsers. The user
   service was observing the raw side-button event and injecting Alt+Left while
   the native button also reached the compositor. It now grabs the mouse and

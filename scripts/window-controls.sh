@@ -79,24 +79,34 @@ EOF
 }
 
 install_theme() {
-  mkdir -p "$DEST/scalable/actions"
+  mkdir -p "$DEST/scalable/actions" "$DEST/actions/symbolic"
   cat > "$DEST/index.theme" <<EOF
 [Icon Theme]
 Name=DreamOS Monochrome
 Comment=Monochrome icons with uniform thin window controls
 Inherits=$BASE
-Directories=scalable/actions
+Directories=scalable/actions,actions/symbolic
 
 [scalable/actions]
 Size=16
 Context=Actions
 Type=Scalable
+
+[actions/symbolic]
+Size=16
+Context=Actions
+Type=Scalable
 EOF
-  cp "$SRC/scalable/actions/window-minimize-symbolic.svg" "$DEST/scalable/actions/"
-  cp "$SRC/scalable/actions/window-maximize-symbolic.svg" "$DEST/scalable/actions/"
-  cp "$SRC/scalable/actions/window-restore-symbolic.svg" "$DEST/scalable/actions/"
-  cp "$SRC/scalable/actions/view-restore-symbolic.svg" "$DEST/scalable/actions/"
-  cp "$SRC/scalable/actions/window-close-symbolic.svg" "$DEST/scalable/actions/"
+  local icon
+  for icon in \
+    window-minimize-symbolic.svg \
+    window-maximize-symbolic.svg \
+    window-restore-symbolic.svg \
+    view-restore-symbolic.svg \
+    window-close-symbolic.svg; do
+    cp "$SRC/scalable/actions/$icon" "$DEST/scalable/actions/"
+    cp "$SRC/scalable/actions/$icon" "$DEST/actions/symbolic/"
+  done
   gtk-update-icon-cache -f -t "$DEST" >/dev/null 2>&1 || true
 }
 

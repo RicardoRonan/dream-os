@@ -1,0 +1,30 @@
+/* Dream OS: uniform window controls for GTK 3 apps.
+   Geometry comes from the DreamOS-Monochrome icon theme. This block only
+   normalises button size and turns close red while it is hovered. */
+
+.titlebar button.titlebutton,
+headerbar button.titlebutton {
+  min-width: 16px;
+  min-height: 16px;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+  color: #CCCCCC;
+}
+.titlebar button.close,
+.titlebar button.titlebutton.close,
+headerbar button.close,
+headerbar button.titlebutton.close {
+  color: #CCCCCC;
+}
+.titlebar button.close:hover,
+.titlebar button.titlebutton.close:hover,
+headerbar button.close:hover,
+headerbar button.titlebutton.close:hover {
+  color: #FF6B6B;
+  background-color: rgba(255, 107, 107, 0.14);
+}
+.titlebar button.close:hover image,
+headerbar button.close:hover image {
+  color: #FF6B6B;
+}
