@@ -143,6 +143,17 @@ arrows, circles, underlines, text, blur, or crop. Run `just cosmicshot` to
 install or repair it. The panel tray stays disabled; set `COSMICSHOT_TRAY=1` to
 enable it.
 
+## Window controls
+
+`just window-controls` installs a derived `DreamOS-Monochrome` icon theme that
+inherits the current Monochrome pack and replaces only the window-control
+glyphs. Every control uses `− □ ×`, a 16×16 box, and 1.5px strokes. Close turns
+red only on hover. GTK 3/4 and Firefox get matching overrides; they are
+re-applied after COSMIC rewrites `gtk.css`. Apps that draw private titlebars
+may still need their own override and are listed in the apply output.
+
+Undo with `just window-controls-revert`.
+
 ## macOS profile
 
 The macOS-structure profile is optional and reversible. It installs WhiteSur

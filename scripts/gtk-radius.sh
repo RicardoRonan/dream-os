@@ -1,27 +1,34 @@
 #!/usr/bin/env bash
-# Dream OS - keep GTK 3/4 corner radii on the 16px theme token.
+# Dream OS - keep GTK 3/4 radius and window-control overrides after a COSMIC rewrite.
 #
 # COSMIC rewrites ~/.config/gtk-{3,4}.0/gtk.css whenever the theme or accent
-# changes, and those files only contain colours. This script appends a marked
-# override block and can install a systemd user timer that re-applies it after
-# a rewrite. User-space only. Idempotent.
+# changes, and those files only contain colours. This script appends marked
+# override blocks and can install a systemd user timer that re-applies them.
+# User-space only. Idempotent.
 #
 # Usage:
-#   scripts/gtk-radius.sh apply          # append/update the block
-#   scripts/gtk-radius.sh install-watch  # apply + install the path unit
-#   scripts/gtk-radius.sh remove         # drop the block and the unit
+#   scripts/gtk-radius.sh apply          # append/update both blocks
+#   scripts/gtk-radius.sh install-watch  # apply + install the timer
+#   scripts/gtk-radius.sh controls-off   # drop only the window-control block
+#   scripts/gtk-radius.sh remove         # drop both blocks and the timer
 set -euo pipefail
 
 SELF="$(readlink -f "${BASH_SOURCE[0]}")"
 HERE="$(dirname "$SELF")"
-if [ -f "$HERE/gtk-radius.css" ]; then
-  CSS="$HERE/gtk-radius.css"
-else
-  CSS="$(cd "$HERE/.." && pwd)/configs/gtk/gtk-radius.css"
-fi
+REPO="$(cd "$HERE/.." && pwd)"
+CSS_RADIUS="$REPO/configs/gtk/gtk-radius.css"
+CSS_CONTROLS="$REPO/configs/gtk/gtk-window-controls.css"
+[ -f "$HERE/gtk-radius.css" ] && CSS_RADIUS="$HERE/gtk-radius.css"
+[ -f "$HERE/gtk-window-controls.css" ] && CSS_CONTROLS="$HERE/gtk-window-controls.css"
 
-BEGIN='/* >>> dream-os-radius (managed by scripts/gtk-radius.sh) >>> */'
-END='/* <<< dream-os-radius <<< */'
+BEGIN_RADIUS='/* >>> dream-os-radius (managed by scripts/gtk-radius.sh) >>> */'
+END_RADIUS='/* <<< dream-os-radius <<< */'
+BEGIN_CONTROLS='/* >>> dream-os-controls (managed by scripts/gtk-radius.sh) >>> */'
+END_CONTROLS='/* <<< dream-os-controls <<< */'
+BLOCKS=(
+  "radius|$BEGIN_RADIUS|$END_RADIUS|$CSS_RADIUS"
+  "controls|$BEGIN_CONTROLS|$END_CONTROLS|$CSS_CONTROLS"
+)
 TARGETS=(
   "$HOME/.config/gtk-3.0/gtk.css"
   "$HOME/.config/gtk-4.0/gtk.css"
@@ -32,28 +39,35 @@ QUIET=0
 
 say() { [ "$QUIET" = 1 ] || printf '%s\n' "$*"; }
 
-strip_block() {
-  awk -v b="$BEGIN" -v e="$END" '
+strip_from_text() {
+  local text="$1" begin="$2" end="$3"
+  printf '%s\n' "$text" | awk -v b="$begin" -v e="$end" '
     $0 == b { skip = 1; next }
     $0 == e { skip = 0; next }
     !skip
-  ' "$1"
+  '
+}
+
+strip_block() {
+  local file="$1" begin="$2" end="$3"
+  [ -f "$file" ] || return 0
+  strip_from_text "$(cat "$file")" "$begin" "$end"
 }
 
 apply_one() {
-  local file="$1" current stripped body expected
+  local file="$1" current expected entry name begin end css body
   mkdir -p "$(dirname "$file")"
   touch "$file"
-
-  body="$(cat "$CSS")"
   current="$(cat "$file")"
-  stripped="$(strip_block "$file")"
+  expected="$current"
 
-  if [ -n "$stripped" ]; then
-    expected="$(printf '%s\n\n%s\n%s\n%s' "$stripped" "$BEGIN" "$body" "$END")"
-  else
-    expected="$(printf '%s\n%s\n%s' "$BEGIN" "$body" "$END")"
-  fi
+  for entry in "${BLOCKS[@]}"; do
+    IFS='|' read -r name begin end css <<< "$entry"
+    [ -f "$css" ] || { echo "gtk-radius: missing $css" >&2; exit 1; }
+    expected="$(strip_from_text "$expected" "$begin" "$end")"
+    body="$(cat "$css")"
+    expected="$(printf '%s\n\n%s\n%s\n%s' "$expected" "$begin" "$body" "$end")"
+  done
 
   if [ "$expected" = "$current" ]; then
     return 0
@@ -63,7 +77,6 @@ apply_one() {
 }
 
 apply_all() {
-  [ -f "$CSS" ] || { echo "gtk-radius: missing $CSS" >&2; exit 1; }
   local f
   for f in "${TARGETS[@]}"; do
     apply_one "$f"
@@ -73,12 +86,13 @@ apply_all() {
 install_watch() {
   mkdir -p "$UNIT_DIR" "$STATE_DIR"
   cp -f "$SELF" "$STATE_DIR/gtk-radius.sh"
-  cp -f "$CSS" "$STATE_DIR/gtk-radius.css"
+  cp -f "$CSS_RADIUS" "$STATE_DIR/gtk-radius.css"
+  cp -f "$CSS_CONTROLS" "$STATE_DIR/gtk-window-controls.css"
   chmod +x "$STATE_DIR/gtk-radius.sh"
 
   cat > "$UNIT_DIR/dream-os-gtk-radius.service" <<'EOF'
 [Unit]
-Description=Dream OS - restore GTK corner radii
+Description=Dream OS - restore GTK radius and window controls
 
 [Service]
 Type=oneshot
@@ -86,10 +100,10 @@ ExecStart=/usr/bin/env bash %h/.local/share/dream-os/gtk-radius.sh apply --quiet
 EOF
 
   # A timer, not a path unit. The path unit watched the same files the service
-  # writes, which could hit systemd's start limit and leave the block missing.
+  # writes, which could hit systemd's start limit and leave the blocks missing.
   cat > "$UNIT_DIR/dream-os-gtk-radius.timer" <<'EOF'
 [Unit]
-Description=Dream OS - periodically restore GTK corner radii
+Description=Dream OS - periodically restore GTK overrides
 
 [Timer]
 OnBootSec=1min
@@ -111,22 +125,29 @@ EOF
   fi
 }
 
-remove_all() {
-  local f
+remove_selected() {
+  local keep_radius="$1" f stripped
   for f in "${TARGETS[@]}"; do
     [ -f "$f" ] || continue
-    local stripped
-    stripped="$(strip_block "$f")"
+    stripped="$(cat "$f")"
+    if [ "$keep_radius" = 0 ]; then
+      stripped="$(strip_from_text "$stripped" "$BEGIN_RADIUS" "$END_RADIUS")"
+    fi
+    stripped="$(strip_from_text "$stripped" "$BEGIN_CONTROLS" "$END_CONTROLS")"
     printf '%s\n' "$stripped" > "$f"
     say "gtk-radius: cleaned $f"
   done
+}
+
+remove_all() {
+  remove_selected 0
   if command -v systemctl >/dev/null 2>&1 && systemctl --user show-environment >/dev/null 2>&1; then
     systemctl --user disable --now dream-os-gtk-radius.path 2>/dev/null || true
     systemctl --user disable --now dream-os-gtk-radius.timer 2>/dev/null || true
     systemctl --user daemon-reload
   fi
   rm -f "$UNIT_DIR/dream-os-gtk-radius.path" "$UNIT_DIR/dream-os-gtk-radius.timer" "$UNIT_DIR/dream-os-gtk-radius.service"
-  rm -f "$STATE_DIR/gtk-radius.sh" "$STATE_DIR/gtk-radius.css"
+  rm -f "$STATE_DIR/gtk-radius.sh" "$STATE_DIR/gtk-radius.css" "$STATE_DIR/gtk-window-controls.css"
   rmdir "$STATE_DIR" 2>/dev/null || true
   say "gtk-radius: watch removed"
 }
@@ -135,7 +156,7 @@ cmd="apply"
 for arg in "$@"; do
   case "$arg" in
     --quiet|-q) QUIET=1 ;;
-    apply|install-watch|remove) cmd="$arg" ;;
+    apply|install-watch|controls-off|remove) cmd="$arg" ;;
     *) echo "gtk-radius: unknown argument: $arg" >&2; exit 2 ;;
   esac
 done
@@ -143,5 +164,6 @@ done
 case "$cmd" in
   apply) apply_all ;;
   install-watch) apply_all; install_watch ;;
+  controls-off) remove_selected 1 ;;
   remove) remove_all ;;
 esac

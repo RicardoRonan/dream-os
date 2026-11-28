@@ -45,9 +45,17 @@ macos-revert:
 appearance:
     bash scripts/appearance.sh doctor
 
-# Re-apply the theme GTK corner radii after a theme change
+# Re-apply GTK corner radii and window-control overrides after a theme change
 gtk-radius:
     bash scripts/gtk-radius.sh apply
+
+# Apply uniform thin window controls with red close on hover
+window-controls:
+    bash scripts/window-controls.sh apply
+
+# Restore the window controls used before the last apply
+window-controls-revert:
+    bash scripts/window-controls.sh revert
 
 # macOS-like hot corners (waycorner)
 corners:

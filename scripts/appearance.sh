@@ -166,6 +166,8 @@ sync() {
     gsettings set org.gnome.desktop.interface font-name "$UI_FONT $UI_SIZE" 2>/dev/null || true
   [ "$(gsettings get org.gnome.desktop.interface monospace-font-name 2>/dev/null | tr -d "'")" = "$MONO_FONT $MONO_SIZE" ] || \
     gsettings set org.gnome.desktop.interface monospace-font-name "$MONO_FONT $MONO_SIZE" 2>/dev/null || true
+  [ "$(gsettings get org.gnome.desktop.wm.preferences button-layout 2>/dev/null | tr -d "'")" = ':minimize,maximize,close' ] || \
+    gsettings set org.gnome.desktop.wm.preferences button-layout ':minimize,maximize,close' 2>/dev/null || true
 
   # A theme export can rewrite gtk.css after the sync; re-apply the radius block.
   if [ "$drift" = 1 ] || [ "$tk_drift" = 1 ]; then
