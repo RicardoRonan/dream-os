@@ -47,6 +47,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `docs/animations.md`.
 
 ### Changed
+- `Print` and `Super+Shift+S` now launch CosmicShot instead of the stock
+  screenshot action. CosmicShot captures through `cosmic-screenshot`, then opens
+  an editor for arrows, circles, highlighter, text, blur, and crop. Install or
+  repair it with `just cosmicshot`; the panel tray stays disabled by default.
 - Added `Super+Shift+P` for the sticky-window action (visible on all
   workspaces). This is separate from always-on-top, which COSMIC 1.11 does not
   expose.

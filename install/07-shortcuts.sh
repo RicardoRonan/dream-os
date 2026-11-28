@@ -85,8 +85,8 @@ cat > "$DIR/custom" <<EOF
     (modifiers: [Alt], key: "space", description: Some("Hex dictation (toggle)")): Spawn("$HOME/.local/bin/hex-dictation-toggle"),
 
     // Media / hardware keys
-    (modifiers: [], key: "Print"): System(Screenshot),
-    (modifiers: [Super, Shift], key: "s", description: Some("Screenshot")): System(Screenshot),
+    (modifiers: [], key: "Print", description: Some("Screenshot + annotate")): Spawn("$HOME/.local/bin/cosmicshot region"),
+    (modifiers: [Super, Shift], key: "s", description: Some("Screenshot + annotate")): Spawn("$HOME/.local/bin/cosmicshot region"),
     (modifiers: [], key: "XF86AudioRaiseVolume"): System(VolumeRaise),
     (modifiers: [], key: "XF86AudioLowerVolume"): System(VolumeLower),
     (modifiers: [], key: "XF86AudioMute"): System(Mute),

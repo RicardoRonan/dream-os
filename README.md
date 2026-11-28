@@ -86,7 +86,7 @@ just rice
 | `Super+Shift+Escape` | Log out |
 | `Super+Alt+Escape` | Terminate app |
 | `Super+Q`, `Alt+F4` | Close window |
-| `Print`, `Super+Shift+S` | Screenshot |
+| `Print`, `Super+Shift+S` | Screenshot and annotate with CosmicShot |
 
 ### Apps
 
@@ -135,6 +135,13 @@ just rice
 
 On the ThinkPad P15 Gen 1, `Insert`, `Home`, and `End` run
 `~/.local/bin/media-key` for play/pause, previous, and next.
+
+## Screenshots
+
+`Print` and `Super+Shift+S` open CosmicShot. Drag to select a region, then draw
+arrows, circles, underlines, text, blur, or crop. Run `just cosmicshot` to
+install or repair it. The panel tray stays disabled; set `COSMICSHOT_TRAY=1` to
+enable it.
 
 ## macOS profile
 

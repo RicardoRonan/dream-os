@@ -57,6 +57,10 @@ corners:
 mouse:
     bash scripts/mouse-buttons.sh
 
+# Install or repair CosmicShot screenshot annotation
+cosmicshot:
+    bash scripts/install-cosmicshot.sh
+
 # Prefer SBC-XQ on Bluetooth devices that offer the profile
 bt-xq:
     bash scripts/bt-sbc-xq.sh install
