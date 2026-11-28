@@ -30,7 +30,7 @@ check "JetBrains Mono (fallback)" "fc-list | grep -qi 'JetBrainsMono'"
 echo "-- identity --"
 check "Papirus icons"       "test -d /usr/share/icons/Papirus"
 check "cursor theme installed" "test -d $HOME/.local/share/icons/WhiteSur-cursors -o -d $HOME/.local/share/icons/Vimix-cursors"
-check "icon theme is DreamOS" "gsettings get org.gnome.desktop.interface icon-theme | grep -q DreamOS"
+check "icon theme is DreamOS or Monochrome" "gsettings get org.gnome.desktop.interface icon-theme | grep -qE 'DreamOS|Cosmic-Monochrome'"
 check "DreamOS theme installed" "test -f $HOME/.local/share/icons/DreamOS/index.theme"
 check "hicolor index complete" "grep -q '^\[scalable/apps\]' $HOME/.local/share/icons/hicolor/index.theme"
 
