@@ -72,6 +72,70 @@ just doctor
 just rice
 ```
 
+## Keyboard shortcuts
+
+`install/07-shortcuts.sh` installs these COSMIC bindings. Re-run it after edits.
+
+### Session
+
+| Shortcut | Action |
+|---|---|
+| `Super`, `Super+/`, `Super+Space` | Launcher |
+| `Ctrl+Space` | Input source |
+| `Super+L`, `Super+Escape`, `Super+Ctrl+Q` | Lock screen |
+| `Super+Shift+Escape` | Log out |
+| `Super+Alt+Escape` | Terminate app |
+| `Super+Q`, `Alt+F4` | Close window |
+| `Print`, `Super+Shift+S` | Screenshot |
+
+### Apps
+
+| Shortcut | Action |
+|---|---|
+| `Super+A` | App Library |
+| `Super+W`, `Ctrl+Up` | Workspace overview |
+| `Super+B` | Browser |
+| `Super+F` | Home folder |
+| `Super+T` | Terminal |
+| `Super+V` | Clipboard history |
+| `Alt+Space` | Hex dictation toggle |
+
+### Windows and workspaces
+
+| Shortcut | Action |
+|---|---|
+| `Super+Arrows` | Focus window |
+| `Super+Shift+Arrows` | Move window |
+| `Super+1` to `Super+9` | Switch workspace |
+| `Super+Shift+1` to `Super+Shift+9` | Move window to workspace |
+| `Super+0` | Last workspace |
+| `Super+Shift+0` | Move to last workspace |
+| `Super+Ctrl+Left/Right` | Previous or next workspace |
+| `Alt+Tab`, `Super+Tab` | Window switcher |
+| `Alt+Shift+Tab`, `Super+Shift+Tab` | Previous window |
+| `Super+M` | Maximize |
+| `Super+F11` | Fullscreen |
+| `Super+G` | Toggle floating |
+| `Super+Y` | Toggle tiling |
+| `Super+S` | Toggle stacking |
+| `Super+O` | Toggle orientation |
+| `Super+X` | Swap window |
+| `Super+Shift+P` | Sticky window |
+| `Super+R`, `Super+Shift+R` | Resize outward, inward |
+
+### Media keys
+
+| Shortcut | Action |
+|---|---|
+| `XF86AudioRaiseVolume`, `XF86AudioLowerVolume` | Volume |
+| `XF86AudioMute`, `XF86AudioMicMute` | Mute |
+| `XF86MonBrightnessUp`, `XF86MonBrightnessDown` | Brightness |
+| `XF86AudioPlay`, `XF86AudioPrev`, `XF86AudioNext` | Playback |
+| `XF86PowerOff` | Power menu |
+
+On the ThinkPad P15 Gen 1, `Insert`, `Home`, and `End` run
+`~/.local/bin/media-key` for play/pause, previous, and next.
+
 ## macOS profile
 
 The macOS-structure profile is optional and reversible. It installs WhiteSur
