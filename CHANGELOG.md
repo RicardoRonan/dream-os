@@ -47,8 +47,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `docs/animations.md`.
 - **Uniform window controls**: `just window-controls` installs a derived
   `DreamOS-Monochrome` theme with 16×16, 1.5px stroked `− □ ×` glyphs, matching
-  GTK and Firefox overrides, a `view-restore-symbolic` alias, and a red close
-  button on hover. `just window-controls-revert` restores the previous values.
+  GTK and Firefox overrides, a `view-restore-symbolic` alias, a red close
+  button on hover, and `decoration_preference: ClientSide` so apps draw their own
+  controls. `just window-controls-revert` restores the previous values.
 
 ### Changed
 - `Print` and `Super+Shift+S` now launch CosmicShot instead of the stock

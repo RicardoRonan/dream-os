@@ -93,7 +93,8 @@ GTK 3/4, Flatpak and gsettings:
 - Window controls use a derived `DreamOS-Monochrome` theme. It inherits the
   Monochrome pack and replaces only minimize, maximize, restore and close with
   16×16, 1.5px stroked glyphs. Close turns red on hover. The GTK block is
-  re-applied by the same timer that restores corner radii.
+  re-applied by the same timer that restores corner radii. The apply step sets
+  `decoration_preference: ClientSide` so apps draw controls with those assets.
 
 Apply with `just macos`; revert the live settings with `just macos-revert`.
 Window controls are separate: `just window-controls` applies them, and

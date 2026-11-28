@@ -149,8 +149,10 @@ enable it.
 inherits the current Monochrome pack and replaces only the window-control
 glyphs. Every control uses `− □ ×`, a 16×16 box, and 1.5px strokes. Close turns
 red only on hover. GTK 3/4 and Firefox get matching overrides; they are
-re-applied after COSMIC rewrites `gtk.css`. Apps that draw private titlebars
-may still need their own override and are listed in the apply output.
+re-applied after COSMIC rewrites `gtk.css`. The apply step also requests
+client-side decorations so those rules reach apps that would otherwise use
+COSMIC server-side controls. Apps that draw private titlebars may still need
+their own override.
 
 Undo with `just window-controls-revert`.
 

@@ -12,6 +12,7 @@ SELF="$(readlink -f "${BASH_SOURCE[0]}")"
 REPO="$(cd "$(dirname "$SELF")/.." && pwd)"
 SRC="$REPO/assets/icons/window-controls"
 CFG="$HOME/.config/cosmic"
+DECORATION="$CFG/com.system76.CosmicComp/v1/decoration_preference"
 STATE_DIR="$HOME/.local/share/dream-os"
 BACKUP_ROOT="$HOME/.config/dream-os/backups"
 OVERRIDE="$STATE_DIR/icon-theme"
@@ -42,6 +43,7 @@ backup_live() {
   cp "$HOME/.config/gtk-3.0/gtk.css" "$dir/gtk-3.0.css" 2>/dev/null || true
   cp "$HOME/.config/gtk-4.0/gtk.css" "$dir/gtk-4.0.css" 2>/dev/null || true
   cp "$OVERRIDE" "$dir/icon-theme.txt" 2>/dev/null || true
+  cp "$DECORATION" "$dir/decoration_preference" 2>/dev/null || true
   cp "$CFG/com.system76.CosmicTk/v1/show_minimize" "$dir/show_minimize" 2>/dev/null || true
   cp "$CFG/com.system76.CosmicTk/v1/show_maximize" "$dir/show_maximize" 2>/dev/null || true
   cp "$STATE" "$dir/window-controls.state" 2>/dev/null || true
@@ -50,7 +52,7 @@ backup_live() {
 }
 
 write_state() {
-  local prev_override prev_tk created prev_min prev_max
+  local prev_override prev_tk created prev_min prev_max prev_decoration
   [ -s "$OVERRIDE" ] && prev_override="$(tr -d '[:space:]' < "$OVERRIDE")" || prev_override="DreamOS"
   prev_tk="$(tr -d '[:space:]' < "$CFG/com.system76.CosmicTk/v1/icon_theme" 2>/dev/null || printf '%s' "$prev_override")"
   prev_tk="${prev_tk%\"}"; prev_tk="${prev_tk#\"}"
@@ -60,6 +62,9 @@ write_state() {
   prev_max="$(printf '%s' "$prev_max" | tr -d '[:space:]')"
   [ -n "$prev_min" ] || prev_min=unset
   [ -n "$prev_max" ] || prev_max=unset
+  prev_decoration="$(cat "$DECORATION" 2>/dev/null || true)"
+  prev_decoration="$(printf '%s' "$prev_decoration" | tr -d '[:space:]')"
+  [ -n "$prev_decoration" ] || prev_decoration=unset
   [ -e "$DEST" ] && created=0 || created=1
   [ -d "$STATE_DIR" ] || mkdir -p "$STATE_DIR"
   cat > "$STATE" <<EOF
@@ -69,6 +74,7 @@ CREATED_THEME=$created
 BASE=$BASE
 PREV_SHOW_MINIMIZE=$prev_min
 PREV_SHOW_MAXIMIZE=$prev_max
+PREV_DECORATION=$prev_decoration
 EOF
 }
 
@@ -103,6 +109,8 @@ set_theme() {
   printf '%s\n' "$THEME" > "$OVERRIDE"
   printf 'true\n' > "$CFG/com.system76.CosmicTk/v1/show_minimize"
   printf 'true\n' > "$CFG/com.system76.CosmicTk/v1/show_maximize"
+  mkdir -p "$(dirname "$DECORATION")"
+  printf 'ClientSide\n' > "$DECORATION"
   gsettings set org.gnome.desktop.interface icon-theme "$THEME" 2>/dev/null || true
 }
 
@@ -196,6 +204,11 @@ revert() {
       printf '%s\n' "$key_value" > "$key_file"
     fi
   done
+  if [ "${PREV_DECORATION:-unset}" = unset ] || [ -z "${PREV_DECORATION:-}" ]; then
+    rm -f "$DECORATION"
+  else
+    printf '%s\n' "$PREV_DECORATION" > "$DECORATION"
+  fi
   if [ "${CREATED_THEME:-0}" = 1 ]; then
     rm -rf "$DEST"
   fi
