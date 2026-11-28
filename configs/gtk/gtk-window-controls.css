@@ -53,3 +53,24 @@ headerbar windowcontrols button.close:hover image,
 windowcontrols button.close:hover image {
   color: #FF6B6B;
 }
+
+/* Direct-child form used by GTK4 and libadwaita. */
+windowcontrols > button.minimize,
+windowcontrols > button.maximize,
+windowcontrols > button.restore,
+windowcontrols > button.close {
+  min-width: 16px;
+  min-height: 16px;
+  padding: 0;
+}
+windowcontrols > button > image {
+  -gtk-icon-size: 16px;
+}
+windowcontrols > button.close,
+windowcontrols > button.close > image {
+  color: #CCCCCC;
+}
+windowcontrols > button.close:hover,
+windowcontrols > button.close:hover > image {
+  color: #FF6B6B;
+}

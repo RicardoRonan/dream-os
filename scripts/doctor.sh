@@ -58,6 +58,8 @@ check "radius scale 6/8/12/16" "grep -q 'radius_xs: (6.0' '$CFG/com.system76.Cos
 check "GTK radius block" "grep -q 'dream-os-radius' $HOME/.config/gtk-4.0/gtk.css"
 check "GTK window-control block" "grep -q 'dream-os-controls' $HOME/.config/gtk-4.0/gtk.css"
 check "window-control icon theme" "test -f $HOME/.local/share/icons/DreamOS-Monochrome/index.theme"
+check "restore icon alias" "test -f $HOME/.local/share/icons/DreamOS-Monochrome/scalable/actions/view-restore-symbolic.svg"
+check "min/max controls shown" "grep -qx true '$CFG/com.system76.CosmicTk/v1/show_minimize' && grep -qx true '$CFG/com.system76.CosmicTk/v1/show_maximize'"
 check "button order" "gsettings get org.gnome.desktop.wm.preferences button-layout | grep -q ':minimize,maximize,close'"
 check "radius timer" "systemctl --user is-enabled dream-os-gtk-radius.timer"
 check "appearance sync timer" "systemctl --user is-enabled dream-os-appearance.timer"

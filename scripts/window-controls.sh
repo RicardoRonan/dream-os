@@ -42,16 +42,24 @@ backup_live() {
   cp "$HOME/.config/gtk-3.0/gtk.css" "$dir/gtk-3.0.css" 2>/dev/null || true
   cp "$HOME/.config/gtk-4.0/gtk.css" "$dir/gtk-4.0.css" 2>/dev/null || true
   cp "$OVERRIDE" "$dir/icon-theme.txt" 2>/dev/null || true
+  cp "$CFG/com.system76.CosmicTk/v1/show_minimize" "$dir/show_minimize" 2>/dev/null || true
+  cp "$CFG/com.system76.CosmicTk/v1/show_maximize" "$dir/show_maximize" 2>/dev/null || true
   cp "$STATE" "$dir/window-controls.state" 2>/dev/null || true
   say "window-controls: backup $dir"
   printf '%s\n' "$dir" > "$STATE_DIR/window-controls.last-backup"
 }
 
 write_state() {
-  local prev_override prev_tk created
+  local prev_override prev_tk created prev_min prev_max
   [ -s "$OVERRIDE" ] && prev_override="$(tr -d '[:space:]' < "$OVERRIDE")" || prev_override="DreamOS"
   prev_tk="$(tr -d '[:space:]' < "$CFG/com.system76.CosmicTk/v1/icon_theme" 2>/dev/null || printf '%s' "$prev_override")"
   prev_tk="${prev_tk%\"}"; prev_tk="${prev_tk#\"}"
+  prev_min="$(cat "$CFG/com.system76.CosmicTk/v1/show_minimize" 2>/dev/null || true)"
+  prev_max="$(cat "$CFG/com.system76.CosmicTk/v1/show_maximize" 2>/dev/null || true)"
+  prev_min="$(printf '%s' "$prev_min" | tr -d '[:space:]')"
+  prev_max="$(printf '%s' "$prev_max" | tr -d '[:space:]')"
+  [ -n "$prev_min" ] || prev_min=unset
+  [ -n "$prev_max" ] || prev_max=unset
   [ -e "$DEST" ] && created=0 || created=1
   [ -d "$STATE_DIR" ] || mkdir -p "$STATE_DIR"
   cat > "$STATE" <<EOF
@@ -59,6 +67,8 @@ PREV_OVERRIDE=$prev_override
 PREV_TK=$prev_tk
 CREATED_THEME=$created
 BASE=$BASE
+PREV_SHOW_MINIMIZE=$prev_min
+PREV_SHOW_MAXIMIZE=$prev_max
 EOF
 }
 
@@ -79,6 +89,7 @@ EOF
   cp "$SRC/scalable/actions/window-minimize-symbolic.svg" "$DEST/scalable/actions/"
   cp "$SRC/scalable/actions/window-maximize-symbolic.svg" "$DEST/scalable/actions/"
   cp "$SRC/scalable/actions/window-restore-symbolic.svg" "$DEST/scalable/actions/"
+  cp "$SRC/scalable/actions/view-restore-symbolic.svg" "$DEST/scalable/actions/"
   cp "$SRC/scalable/actions/window-close-symbolic.svg" "$DEST/scalable/actions/"
   gtk-update-icon-cache -f -t "$DEST" >/dev/null 2>&1 || true
 }
@@ -90,6 +101,8 @@ set_theme() {
     printf '"%s"\n' "$THEME" > "$f"
   done
   printf '%s\n' "$THEME" > "$OVERRIDE"
+  printf 'true\n' > "$CFG/com.system76.CosmicTk/v1/show_minimize"
+  printf 'true\n' > "$CFG/com.system76.CosmicTk/v1/show_maximize"
   gsettings set org.gnome.desktop.interface icon-theme "$THEME" 2>/dev/null || true
 }
 
@@ -171,6 +184,18 @@ revert() {
   done
   printf '%s\n' "$PREV_OVERRIDE" > "$OVERRIDE"
   gsettings set org.gnome.desktop.interface icon-theme "$PREV_OVERRIDE" 2>/dev/null || true
+  local key_file key_value
+  for pair in \
+    "show_minimize|${PREV_SHOW_MINIMIZE:-unset}" \
+    "show_maximize|${PREV_SHOW_MAXIMIZE:-unset}"; do
+    key_file="$CFG/com.system76.CosmicTk/v1/${pair%%|*}"
+    key_value="${pair#*|}"
+    if [ "$key_value" = unset ] || [ -z "$key_value" ]; then
+      rm -f "$key_file"
+    else
+      printf '%s\n' "$key_value" > "$key_file"
+    fi
+  done
   if [ "${CREATED_THEME:-0}" = 1 ]; then
     rm -rf "$DEST"
   fi
