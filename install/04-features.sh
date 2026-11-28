@@ -88,7 +88,8 @@ else
 fi
 
 # ---- mouse back/forward buttons --------------------------------------------
-# User service maps BTN_SIDE/BTN_EXTRA to Alt+Left/Alt+Right. Needs input group.
+# User service consumes BTN_SIDE/BTN_EXTRA and injects Alt+Left/Alt+Right.
+# Needs the input group for /dev/input and /dev/uinput.
 bash "$REPO/scripts/mouse-buttons.sh" || true
 
 pkill -x cosmic-panel 2>/dev/null || true

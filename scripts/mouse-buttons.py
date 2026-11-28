@@ -1,38 +1,55 @@
 #!/usr/bin/env python3
 """Dream OS - map mouse back/forward buttons to Alt+Left / Alt+Right.
 
-Reads the Lenovo Gaming Mouse evdev device and injects the standard browser
-back/forward key chords with ydotool. Runs as a systemd user service, so it
-needs read access to /dev/input (the input group).
+Relays the Lenovo Gaming Mouse through a virtual input device so the physical
+side-button events never reach the compositor. Without the grab, browsers see
+both a native mouse Back and the injected Alt+Left and navigate twice.
+
+Runs as a systemd user service. Needs read access to /dev/input (the input
+group) and write access to /dev/uinput (the input group plus its ACL).
 """
 import glob
 import os
-import shutil
-import struct
-import subprocess
-import sys
+import select
+import signal
 import time
 
+try:
+    from evdev import InputDevice, UInput, ecodes as ec
+except ImportError as exc:
+    raise SystemExit("mouse-buttons: python3-evdev is required") from exc
+
 MOUSE_NAME = os.environ.get("DREAM_OS_MOUSE_NAME", "Lenovo Gaming Mouse")
-EVENT = struct.Struct("llHHi")
 
 BTN_SIDE = 275
 BTN_EXTRA = 276
 BTN_FORWARD = 277
 BTN_BACK = 278
 
-ACTIONS = {
+CHORDS = {
+    BTN_SIDE: (ec.KEY_LEFTALT, ec.KEY_LEFT),
+    BTN_BACK: (ec.KEY_LEFTALT, ec.KEY_LEFT),
+    BTN_EXTRA: (ec.KEY_RIGHTALT, ec.KEY_RIGHT),
+    BTN_FORWARD: (ec.KEY_RIGHTALT, ec.KEY_RIGHT),
+}
+
+CHORD_NAMES = {
     BTN_SIDE: "alt+Left",
     BTN_BACK: "alt+Left",
     BTN_EXTRA: "alt+Right",
     BTN_FORWARD: "alt+Right",
 }
 
-YDOTOOL = shutil.which("ydotool") or "/usr/bin/ydotool"
+stop = False
 
 
 def log(message):
     print(f"mouse-buttons: {message}", flush=True)
+
+
+def handle_stop(_signum, _frame):
+    global stop
+    stop = True
 
 
 def find_device():
@@ -48,56 +65,111 @@ def find_device():
     return None, None
 
 
-def run():
-    if not os.path.exists(YDOTOOL):
-        log("ydotool is missing; install ydotool")
-        sys.exit(1)
+def make_virtual_device(device):
+    capabilities = dict(device.capabilities())
+    capabilities.pop(ec.EV_SYN, None)
+    keys = set(capabilities.get(ec.EV_KEY, ()))
+    keys.update({ec.KEY_LEFTALT, ec.KEY_LEFT, ec.KEY_RIGHTALT, ec.KEY_RIGHT})
+    capabilities[ec.EV_KEY] = sorted(keys)
+    return UInput(
+        capabilities,
+        name="Dream OS Mouse (back/forward remapped)",
+        vendor=device.info.vendor,
+        product=device.info.product,
+        version=device.info.version,
+        bustype=device.info.bustype,
+    )
 
+
+def send_chord(virtual, chord):
+    modifier, key = chord
+    virtual.write(ec.EV_KEY, modifier, 1)
+    virtual.syn()
+    virtual.write(ec.EV_KEY, key, 1)
+    virtual.syn()
+    virtual.write(ec.EV_KEY, key, 0)
+    virtual.syn()
+    virtual.write(ec.EV_KEY, modifier, 0)
+    virtual.syn()
+
+
+def relay(device, virtual):
+    pending_scan = None
+    pending = []
+    while not stop:
+        ready, _, _ = select.select([device.fd], [], [], 0.5)
+        if not ready:
+            continue
+        event = device.read_one()
+        if event is None:
+            continue
+
+        if event.type == ec.EV_SYN:
+            for queued in pending:
+                virtual.write_event(queued)
+            pending.clear()
+            virtual.syn()
+            continue
+
+        if event.type == ec.EV_MSC and event.code == ec.MSC_SCAN:
+            pending_scan = event
+            continue
+
+        if event.type == ec.EV_KEY and event.code in CHORDS:
+            pending_scan = None
+            if event.value == 1:
+                log(f"button {event.code} -> {CHORD_NAMES[event.code]}")
+                send_chord(virtual, CHORDS[event.code])
+            continue
+
+        if pending_scan is not None:
+            pending.append(pending_scan)
+            pending_scan = None
+        pending.append(event)
+
+
+def run():
     log(f"looking for a device matching {MOUSE_NAME!r}")
-    while True:
-        device, name = find_device()
-        if not device:
+    while not stop:
+        path, name = find_device()
+        if not path:
             time.sleep(3)
             continue
 
         try:
-            fd = os.open(device, os.O_RDONLY)
-        except PermissionError:
-            log(f"permission denied on {device}; add your user to the input group")
+            device = InputDevice(path)
+        except OSError as exc:
+            log(f"cannot open {path}: {exc}")
+            time.sleep(3)
+            continue
+
+        try:
+            virtual = make_virtual_device(device)
+        except OSError as exc:
+            log(f"cannot create virtual device: {exc}; native buttons remain active")
+            device.close()
             time.sleep(10)
             continue
-        except OSError as exc:
-            log(f"cannot open {device}: {exc}")
-            time.sleep(3)
-            continue
 
-        log(f"listening on {device} ({name})")
+        log(f"relaying {path} ({name})")
         try:
-            while True:
-                data = os.read(fd, EVENT.size)
-                if len(data) < EVENT.size:
-                    break
-                _sec, _usec, etype, code, value = EVENT.unpack(data)
-                if etype != 1 or value != 1:
-                    continue
-                chord = ACTIONS.get(code)
-                if not chord:
-                    continue
-                log(f"button {code} -> {chord}")
-                subprocess.run(
-                    [YDOTOOL, "key", chord],
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                    check=False,
-                )
+            device.grab()
+            relay(device, virtual)
         except OSError as exc:
-            log(f"read error on {device}: {exc}")
+            log(f"relay error on {path}: {exc}")
         finally:
-            os.close(fd)
+            try:
+                device.ungrab()
+            except OSError:
+                pass
+            device.close()
+            virtual.close()
         time.sleep(2)
 
 
 if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, handle_stop)
+    signal.signal(signal.SIGINT, handle_stop)
     try:
         run()
     except KeyboardInterrupt:

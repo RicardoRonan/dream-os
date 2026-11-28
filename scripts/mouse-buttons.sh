@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Dream OS - install and enable the mouse back/forward button mapper.
-# User-space service. Reading /dev/input needs the input group, so the service
-# starts at the next login after: sudo usermod -aG input "$USER".
+# Dream OS - install and enable the mouse back/forward button remapper.
+# User-space service. Reading /dev/input and writing /dev/uinput needs the
+# input group, so the service starts at the next login after:
+# sudo usermod -aG input "$USER".
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -32,7 +33,7 @@ if command -v systemctl >/dev/null 2>&1 && systemctl --user show-environment >/d
   systemctl --user enable dream-os-mouse-buttons.service >/dev/null 2>&1 || true
   if id -nG "$USER" | grep -qw input; then
     systemctl --user restart dream-os-mouse-buttons.service
-    echo "Mouse buttons: service started (Alt+Left / Alt+Right)."
+    echo "Mouse buttons: service started (side buttons consumed, Alt+Left / Alt+Right injected)."
   else
     echo "Mouse buttons: service installed, but it needs input group access."
     echo "  sudo usermod -aG input $USER"

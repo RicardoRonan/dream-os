@@ -72,6 +72,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`pop-os/cosmic-panel#656`) in `docs/perf.md`.
 
 ### Fixed
+- Mouse back/forward buttons no longer navigate twice in browsers. The user
+  service was observing the raw side-button event and injecting Alt+Left while
+  the native button also reached the compositor. It now grabs the mouse and
+  relays it through a virtual device, consuming only the mapped buttons.
 - Cursor consistency: expose `Vimix-cursors` under `~/.icons` for Xcursor,
   XWayland and Qt, fill the missing drag and resize cursor names, export
   `XCURSOR_PATH`, and pass the same theme and size to Flatpak. Existing apps
