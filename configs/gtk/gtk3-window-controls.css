@@ -22,7 +22,6 @@ headerbar button.titlebutton.close {
 headerbar button.close:hover,
 headerbar button.titlebutton.close:hover {
   color: #FF6B6B;
-  background-color: rgba(255, 107, 107, 0.14);
 }
 .titlebar button.close:hover image,
 .titlebar button.titlebutton.close:hover image,
