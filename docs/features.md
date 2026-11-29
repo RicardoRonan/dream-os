@@ -41,15 +41,18 @@ instead of claiming the service started.
 
 ## Mouse back/forward buttons
 
-`scripts/mouse-buttons.sh` installs `dream-os-mouse-buttons.service`. It grabs
-the Lenovo Gaming Mouse evdev device, relays every event through a virtual
-device, and maps:
+`scripts/mouse-buttons.sh` installs `dream-os-mouse-buttons.service`. It relays
+the Lenovo Gaming Mouse through a virtual device. Side buttons pass through
+unchanged by default, so Firefox and Chrome each perform one native Back or
+Forward instead of also receiving an injected `Alt+Left` or `Alt+Right`.
+
+For an app that ignores native mouse Back/Forward, set
+`DREAM_OS_MOUSE_INJECT_CHORDS=1` in the unit's `Environment=` line and restart
+the service. That restores the old mapping:
 
 - `BTN_SIDE` / `BTN_BACK` -> `Alt+Left` (back)
 - `BTN_EXTRA` / `BTN_FORWARD` -> `Alt+Right` (forward)
 
-The physical side-button events are consumed, so a browser gets one back from
-`Alt+Left` instead of both a native mouse back and the injected key chord.
 Reading `/dev/input` and writing `/dev/uinput` need the `input` group, the same
 requirement as the three-finger gestures:
 
@@ -63,9 +66,6 @@ Log out and back in. The service starts automatically. Check it with:
 journalctl --user -u dream-os-mouse-buttons -f
 ```
 
-The remap happens before the app sees the input, so every app receives the same
-chords. Apps that use Alt+Left/Right (Firefox, Thunar, most browsers and file
-managers) navigate once. Apps that do not use those shortcuts ignore them.
 `python3-evdev` is required. If virtual device creation fails, the service logs
 a warning and leaves the native buttons active rather than disabling the mouse.
 If your mouse reports a different name, set `DREAM_OS_MOUSE_NAME` in the unit's

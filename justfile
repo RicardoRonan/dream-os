@@ -61,7 +61,7 @@ window-controls-revert:
 corners:
     bash install/06-hotcorners.sh
 
-# Map mouse back/forward buttons (needs the input group)
+# Relay mouse back/forward buttons natively (needs the input group)
 mouse:
     bash scripts/mouse-buttons.sh
 

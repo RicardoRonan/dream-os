@@ -88,7 +88,8 @@ else
 fi
 
 # ---- mouse back/forward buttons --------------------------------------------
-# User service consumes BTN_SIDE/BTN_EXTRA and injects Alt+Left/Alt+Right.
+# User service relays BTN_SIDE/BTN_EXTRA unchanged. Alt+Left/Alt+Right
+# injection is opt-in with DREAM_OS_MOUSE_INJECT_CHORDS=1.
 # Needs the input group for /dev/input and /dev/uinput.
 bash "$REPO/scripts/mouse-buttons.sh" || true
 

@@ -33,7 +33,7 @@ if command -v systemctl >/dev/null 2>&1 && systemctl --user show-environment >/d
   systemctl --user enable dream-os-mouse-buttons.service >/dev/null 2>&1 || true
   if id -nG "$USER" | grep -qw input; then
     systemctl --user restart dream-os-mouse-buttons.service
-    echo "Mouse buttons: service started (side buttons consumed, Alt+Left / Alt+Right injected)."
+    echo "Mouse buttons: service started (native Back/Forward pass through)."
   else
     echo "Mouse buttons: service installed, but it needs input group access."
     echo "  sudo usermod -aG input $USER"

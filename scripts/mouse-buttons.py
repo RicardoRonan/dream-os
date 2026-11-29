@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Dream OS - map mouse back/forward buttons to Alt+Left / Alt+Right.
+"""Dream OS - relay mouse side buttons without duplicating browser Back.
 
-Relays the Lenovo Gaming Mouse through a virtual input device so the physical
-side-button events never reach the compositor. Without the grab, browsers see
-both a native mouse Back and the injected Alt+Left and navigate twice.
+The service relays the Lenovo Gaming Mouse through a virtual device. By default
+side buttons pass through unchanged, so Firefox and Chrome each perform one
+native Back or Forward. Set DREAM_OS_MOUSE_INJECT_CHORDS=1 to restore the old
+Alt+Left / Alt+Right injection for apps that ignore native mouse buttons.
 
 Runs as a systemd user service. Needs read access to /dev/input (the input
 group) and write access to /dev/uinput (the input group plus its ACL).
@@ -26,19 +27,23 @@ BTN_EXTRA = 276
 BTN_FORWARD = 277
 BTN_BACK = 278
 
-CHORDS = {
-    BTN_SIDE: (ec.KEY_LEFTALT, ec.KEY_LEFT),
-    BTN_BACK: (ec.KEY_LEFTALT, ec.KEY_LEFT),
-    BTN_EXTRA: (ec.KEY_RIGHTALT, ec.KEY_RIGHT),
-    BTN_FORWARD: (ec.KEY_RIGHTALT, ec.KEY_RIGHT),
-}
+INJECT_CHORDS = os.environ.get("DREAM_OS_MOUSE_INJECT_CHORDS") == "1"
 
-CHORD_NAMES = {
-    BTN_SIDE: "alt+Left",
-    BTN_BACK: "alt+Left",
-    BTN_EXTRA: "alt+Right",
-    BTN_FORWARD: "alt+Right",
-}
+CHORDS = {}
+CHORD_NAMES = {}
+if INJECT_CHORDS:
+    CHORDS = {
+        BTN_SIDE: (ec.KEY_LEFTALT, ec.KEY_LEFT),
+        BTN_BACK: (ec.KEY_LEFTALT, ec.KEY_LEFT),
+        BTN_EXTRA: (ec.KEY_RIGHTALT, ec.KEY_RIGHT),
+        BTN_FORWARD: (ec.KEY_RIGHTALT, ec.KEY_RIGHT),
+    }
+    CHORD_NAMES = {
+        BTN_SIDE: "alt+Left",
+        BTN_BACK: "alt+Left",
+        BTN_EXTRA: "alt+Right",
+        BTN_FORWARD: "alt+Right",
+    }
 
 stop = False
 
