@@ -216,7 +216,10 @@ or Pomodoro in Settings -> Desktop -> Panel -> Applets when you want them.
 
 - **Night light:** Settings -> Displays -> Night Light (schedule sunset/sunrise).
 - **Auto theme:** Settings -> Desktop -> Appearance -> toggle automatic
-  light/dark switching (follows sunrise/sunset).
+  light/dark switching (follows sunrise/sunset). `dream-os-appearance.path`
+  follows the same switch and updates GTK 3/4, Qt 5/6 and ZapZap immediately.
+  Firefox follows its selected theme, and Discord its own Appearance setting;
+  set those to System or Sync with computer for automatic switching.
 
 ## Phone (KDE Connect)
 

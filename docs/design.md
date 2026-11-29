@@ -69,7 +69,8 @@ and could hit systemd's start limit.
 
 `scripts/appearance.sh` is the single source of truth for the macOS-structure
 profile. It writes the same tokens to COSMIC, CosmicTk, the panel, the dock,
-GTK 3/4, Flatpak and gsettings:
+GTK 3/4, Qt 5/6, Flatpak and gsettings. A systemd path unit watches COSMIC's
+dark/light mode and rewrites the toolkit settings as soon as it changes:
 
 - Top bar: full width, flush, XS, opaque, clock at the far right.
 - Dock: 48px icons (size L), 12px radius, 0.5 opacity, 8px spacing, 8px padding,

@@ -172,8 +172,11 @@ just macos-revert   # restore the last live backup
 ```
 
 `scripts/appearance.sh` is the single source of truth. It writes the COSMIC
-theme radii, CosmicTk, panel, dock, GTK 3/4, Flatpak and gsettings in one pass.
-The core Dream OS theme still works without it.
+theme radii, CosmicTk, panel, dock, GTK 3/4, Qt 5/6, Flatpak and gsettings in one
+pass. A systemd path unit watches COSMIC's dark/light mode and updates GTK, Qt
+and ZapZap as soon as it changes. Firefox keeps its selected theme, and Discord
+keeps its own Appearance setting; choose System or Sync with computer there for
+automatic switching. The core Dream OS theme still works without it.
 
 ## Migrating to the theme
 

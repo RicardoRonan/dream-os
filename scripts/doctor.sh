@@ -68,6 +68,8 @@ check "client-side decorations" "grep -qx ClientSide '$CFG/com.system76.CosmicCo
 check "button order" "gsettings get org.gnome.desktop.wm.preferences button-layout | grep -q ':minimize,maximize,close'"
 check "radius timer" "systemctl --user is-enabled dream-os-gtk-radius.timer"
 check "appearance sync timer" "systemctl --user is-enabled dream-os-appearance.timer"
+check "appearance mode watcher" "systemctl --user is-enabled dream-os-appearance.path"
+check "GTK/Qt follows COSMIC mode" "bash $HOME/.local/share/dream-os/appearance.sh check-mode"
 check "SBC-XQ service" "systemctl --user is-enabled dream-os-bt-sbc-xq.service"
 
 echo "-- features --"

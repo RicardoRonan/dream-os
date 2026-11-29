@@ -14,6 +14,7 @@ TK="$CFG/com.system76.CosmicTk/v1"
 PANEL="$CFG/com.system76.CosmicPanel.Panel/v1"
 DOCK="$CFG/com.system76.CosmicPanel.Dock/v1"
 COMP="$CFG/com.system76.CosmicComp/v1"
+MODE_FILE="$CFG/com.system76.CosmicTheme.Mode/v1/is_dark"
 BACKUP_ROOT="$HOME/.config/dream-os/backups"
 UNIT_DIR="$HOME/.config/systemd/user"
 STATE_DIR="$HOME/.local/share/dream-os"
@@ -52,6 +53,104 @@ DOCK_SPACING=8
 
 say() { printf '%s\n' "$*"; }
 
+is_dark_mode() {
+  local value
+  value="$(tr -d '[:space:]' < "$MODE_FILE" 2>/dev/null || true)"
+  case "$value" in
+    true) return 0 ;;
+    false) return 1 ;;
+  esac
+  [ "$(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null | tr -d "'")" != "prefer-light" ]
+}
+
+theme_mode_values() {
+  if is_dark_mode; then
+    GTK_THEME_NAME="adw-gtk3-dark"
+    GTK_COLOR_SCHEME="prefer-dark"
+    QT_COLOR_SCHEME="CosmicDark.conf"
+    QT_ICON_THEME="breeze-dark"
+  else
+    GTK_THEME_NAME="adw-gtk3"
+    GTK_COLOR_SCHEME="prefer-light"
+    QT_COLOR_SCHEME="CosmicLight.conf"
+    QT_ICON_THEME="breeze"
+  fi
+  [ -d "/usr/share/themes/$GTK_THEME_NAME" ] || GTK_THEME_NAME="Adwaita"
+}
+
+qt_theme_matches() {
+  local f
+  theme_mode_values
+  for f in "$HOME/.config/qt5ct/qt5ct.conf" "$HOME/.config/qt6ct/qt6ct.conf"; do
+    [ -f "$f" ] || continue
+    grep -q "^color_scheme_path=.*/$QT_COLOR_SCHEME$" "$f" || return 1
+    grep -q "^icon_theme=$QT_ICON_THEME$" "$f" || return 1
+    grep -q '^custom_palette=true$' "$f" || return 1
+  done
+  return 0
+}
+
+apply_qt() {
+  local dir f scheme
+  theme_mode_values
+  for dir in "$HOME/.config/qt5ct" "$HOME/.config/qt6ct"; do
+    f="$dir/${dir##*/}.conf"
+    [ -f "$f" ] || continue
+    scheme="$dir/colors/$QT_COLOR_SCHEME"
+    grep -q '^\[Appearance\]' "$f" || printf '\n[Appearance]\n' >> "$f"
+    if grep -q '^color_scheme_path=' "$f"; then
+      sed -i "s|^color_scheme_path=.*|color_scheme_path=$scheme|" "$f"
+    else
+      sed -i "/^\[Appearance\]/a color_scheme_path=$scheme" "$f"
+    fi
+    if grep -q '^icon_theme=' "$f"; then
+      sed -i "s|^icon_theme=.*|icon_theme=$QT_ICON_THEME|" "$f"
+    else
+      sed -i "/^\[Appearance\]/a icon_theme=$QT_ICON_THEME" "$f"
+    fi
+    if grep -q '^custom_palette=' "$f"; then
+      sed -i 's/^custom_palette=.*/custom_palette=true/' "$f"
+    else
+      sed -i "/^\[Appearance\]/a custom_palette=true" "$f"
+    fi
+  done
+}
+
+apply_app_theme_prefs() {
+  local zap="$HOME/.var/app/com.rtosta.zapzap/config/ZapZap/ZapZap.conf"
+  if [ -f "$zap" ] && grep -q '^theme=' "$zap"; then
+    sed -i 's/^theme=.*/theme=auto/' "$zap"
+  fi
+}
+
+app_theme_prefs_match() {
+  local zap="$HOME/.var/app/com.rtosta.zapzap/config/ZapZap/ZapZap.conf"
+  [ -f "$zap" ] || return 0
+  grep -q '^theme=auto$' "$zap"
+}
+
+write_gtk_settings() {
+  local dir icon cursor
+  theme_mode_values
+  icon="$ICON_THEME"
+  cursor="$CURSOR_THEME"
+  [ -d "$HOME/.local/share/icons/$icon" ] || icon="Adwaita"
+  [ -d "$HOME/.local/share/icons/$cursor" ] || cursor="Adwaita"
+  for dir in "$HOME/.config/gtk-3.0" "$HOME/.config/gtk-4.0"; do
+    mkdir -p "$dir"
+    cat > "$dir/settings.ini" <<EOF
+[Settings]
+gtk-font-name=$UI_FONT $UI_SIZE
+gtk-cursor-theme-name=$cursor
+gtk-icon-theme-name=$icon
+gtk-theme-name=$GTK_THEME_NAME
+EOF
+  done
+  gsettings set org.gnome.desktop.interface gtk-theme "$GTK_THEME_NAME" 2>/dev/null || true
+  gsettings set org.gnome.desktop.interface color-scheme "$GTK_COLOR_SCHEME" 2>/dev/null || true
+  apply_qt
+}
+
 backup() {
   local ts dir
   ts="$(date +%Y%m%d-%H%M%S)"
@@ -61,6 +160,8 @@ backup() {
     "$PANEL:panel" "$DOCK:dock" "$TK:cosmic-tk" \
     "$CFG/com.system76.CosmicSettings.Shortcuts/v1:shortcuts" \
     "$HOME/.config/gtk-3.0:gtk-3.0" "$HOME/.config/gtk-4.0:gtk-4.0" \
+    "$HOME/.config/qt5ct:qt5ct" "$HOME/.config/qt6ct:qt6ct" \
+    "$HOME/.var/app/com.rtosta.zapzap/config/ZapZap:zapzap" \
     "$HOME/.config/waycorner:waycorner" \
     "$HOME/.local/share/icons/DreamOS:DreamOS-icons" \
     "$HOME/.icons/default:icons-default"; do
@@ -102,9 +203,11 @@ theme_radii() {
     cosmic-settings appearance import "$REPO/configs/cosmic/dream-os-dark.ron" >/dev/null 2>&1 || true
     cosmic-settings appearance import "$REPO/configs/cosmic/dream-os-light.ron" >/dev/null 2>&1 || true
   fi
-  # Importing both themes can flip the active mode; restore it.
+  # Importing both themes can flip the active mode; restore it without
+  # retriggering the mode watcher when the value is already correct.
   mkdir -p "$(dirname "$mode_file")"
-  printf '%s\n' "$mode_before" > "$mode_file"
+  [ "$(cat "$mode_file" 2>/dev/null || true)" = "$mode_before" ] || \
+    printf '%s\n' "$mode_before" > "$mode_file"
 }
 
 apply_theme_fonts() {
@@ -133,7 +236,26 @@ EOF
 }
 
 sync() {
-  local mode v2 drift=0 tk_drift=0
+  local mode v2 drift=0 tk_drift=0 gtk_mode_drift=0 mode_name
+  theme_mode_values
+  if is_dark_mode; then mode_name="dark"; else mode_name="light"; fi
+  [ "$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null | tr -d "'")" = "$GTK_THEME_NAME" ] || gtk_mode_drift=1
+  [ "$(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null | tr -d "'")" = "$GTK_COLOR_SCHEME" ] || gtk_mode_drift=1
+  for v2 in "$HOME/.config/gtk-3.0/settings.ini" "$HOME/.config/gtk-4.0/settings.ini"; do
+    grep -q "^gtk-theme-name=$GTK_THEME_NAME$" "$v2" 2>/dev/null || gtk_mode_drift=1
+    grep -q '^gtk-application-prefer-dark-theme=' "$v2" 2>/dev/null && gtk_mode_drift=1
+  done
+  qt_theme_matches || gtk_mode_drift=1
+  app_theme_prefs_match || gtk_mode_drift=1
+  if [ "$gtk_mode_drift" = 1 ]; then
+    write_gtk_settings
+    apply_app_theme_prefs
+    say "sync: matched GTK/Qt/apps to COSMIC $mode_name mode"
+    if [ -x "$STATE_DIR/gtk-radius.sh" ]; then
+      bash "$STATE_DIR/gtk-radius.sh" apply --quiet
+    fi
+  fi
+
   for mode in Dark Light; do
     v2="$CFG/com.system76.CosmicTheme.$mode/v2"
     grep -q "family: \"$UI_FONT\"" "$v2/font" 2>/dev/null || drift=1
@@ -319,7 +441,7 @@ EOF
 }
 
 apply_gtk() {
-  local icon="$ICON_THEME" cursor="$CURSOR_THEME" gtk_theme="adw-gtk3-dark"
+  local icon="$ICON_THEME" cursor="$CURSOR_THEME"
   if [ ! -d "$HOME/.local/share/icons/$icon" ]; then
     icon="Adwaita"
     [ -d /usr/share/icons/Papirus-Dark ] && icon="Papirus-Dark"
@@ -331,27 +453,14 @@ apply_gtk() {
       cursor="Adwaita"
     fi
   fi
-  [ -d /usr/share/themes/adw-gtk3-dark ] || gtk_theme="Adwaita"
-  for dir in "$HOME/.config/gtk-3.0" "$HOME/.config/gtk-4.0"; do
-    mkdir -p "$dir"
-    cat > "$dir/settings.ini" <<EOF
-[Settings]
-gtk-font-name=$UI_FONT $UI_SIZE
-gtk-cursor-theme-name=$cursor
-gtk-icon-theme-name=$icon
-gtk-theme-name=$gtk_theme
-gtk-application-prefer-dark-theme=1
-EOF
-  done
 
   gsettings set org.gnome.desktop.interface font-name "$UI_FONT $UI_SIZE" 2>/dev/null || true
   gsettings set org.gnome.desktop.interface monospace-font-name "$MONO_FONT $MONO_SIZE" 2>/dev/null || true
   gsettings set org.gnome.desktop.interface icon-theme "$ICON_THEME" 2>/dev/null || true
   gsettings set org.gnome.desktop.interface cursor-theme "$CURSOR_THEME" 2>/dev/null || true
   gsettings set org.gnome.desktop.interface cursor-size "$CURSOR_SIZE" 2>/dev/null || true
-  gsettings set org.gnome.desktop.interface gtk-theme "$gtk_theme" 2>/dev/null || true
-  gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' 2>/dev/null || true
   gsettings set org.gnome.desktop.wm.preferences button-layout ':minimize,maximize,close' 2>/dev/null || true
+  write_gtk_settings
 
   if command -v flatpak >/dev/null 2>&1; then
     for fs in xdg-config/gtk-3.0:ro xdg-config/gtk-4.0:ro \
@@ -447,10 +556,23 @@ Unit=dream-os-appearance.service
 WantedBy=timers.target
 EOF
 
+  cat > "$UNIT_DIR/dream-os-appearance.path" <<'EOF'
+[Unit]
+Description=Dream OS - react to COSMIC theme mode changes
+
+[Path]
+PathChanged=%h/.config/cosmic/com.system76.CosmicTheme.Mode/v1/is_dark
+Unit=dream-os-appearance.service
+
+[Install]
+WantedBy=paths.target
+EOF
+
   if command -v systemctl >/dev/null 2>&1 && systemctl --user show-environment >/dev/null 2>&1; then
     systemctl --user daemon-reload
     systemctl --user enable --now dream-os-appearance.timer
-    say "appearance: sync timer enabled (dream-os-appearance.timer)"
+    systemctl --user enable --now dream-os-appearance.path
+    say "appearance: mode watcher and sync timer enabled"
   else
     say "appearance: no user systemd session; run 'scripts/appearance.sh sync' after theme changes"
   fi
@@ -459,10 +581,12 @@ EOF
 remove_sync() {
   if command -v systemctl >/dev/null 2>&1 && systemctl --user show-environment >/dev/null 2>&1; then
     systemctl --user disable --now dream-os-appearance.timer 2>/dev/null || true
+    systemctl --user disable --now dream-os-appearance.path 2>/dev/null || true
     systemctl --user daemon-reload
   fi
-  rm -f "$UNIT_DIR/dream-os-appearance.timer" "$UNIT_DIR/dream-os-appearance.service"
-  say "appearance: sync timer removed"
+  rm -f "$UNIT_DIR/dream-os-appearance.timer" "$UNIT_DIR/dream-os-appearance.path" \
+    "$UNIT_DIR/dream-os-appearance.service"
+  say "appearance: mode watcher and sync timer removed"
 }
 
 apply_all() {
@@ -473,6 +597,7 @@ apply_all() {
   apply_panel
   apply_comp
   apply_gtk
+  apply_app_theme_prefs
   apply_icons
   apply_cursor
   restart_panel
@@ -483,9 +608,28 @@ apply_all() {
   say "Log out and in once if an already-open app still shows its old icon or cursor."
 }
 
+check_mode() {
+  local drift=0 f
+  theme_mode_values
+  [ "$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null | tr -d "'")" = "$GTK_THEME_NAME" ] || drift=1
+  [ "$(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null | tr -d "'")" = "$GTK_COLOR_SCHEME" ] || drift=1
+  for f in "$HOME/.config/gtk-3.0/settings.ini" "$HOME/.config/gtk-4.0/settings.ini"; do
+    grep -q "^gtk-theme-name=$GTK_THEME_NAME$" "$f" 2>/dev/null || drift=1
+    grep -q '^gtk-application-prefer-dark-theme=' "$f" 2>/dev/null && drift=1
+  done
+  qt_theme_matches || drift=1
+  app_theme_prefs_match || drift=1
+  [ "$drift" = 0 ]
+}
+
 doctor() {
+  local mode
+  if is_dark_mode; then mode="dark"; else mode="light"; fi
+  say "mode: $mode (COSMIC $(cat "$MODE_FILE" 2>/dev/null || echo unset))"
   say "CosmicTk: header=$(cat "$TK/header_size" 2>/dev/null) density=$(cat "$TK/interface_density" 2>/dev/null) icons=$(cat "$TK/icon_theme" 2>/dev/null) global=$(cat "$TK/apply_theme_global" 2>/dev/null)"
   say "gsettings: font=$(gsettings get org.gnome.desktop.interface font-name 2>/dev/null) mono=$(gsettings get org.gnome.desktop.interface monospace-font-name 2>/dev/null) icons=$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null) cursor=$(gsettings get org.gnome.desktop.interface cursor-theme 2>/dev/null) size=$(gsettings get org.gnome.desktop.interface cursor-size 2>/dev/null)"
+  say "gtk: theme=$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null) scheme=$(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null)"
+  say "qt: $(grep -h '^color_scheme_path=' "$HOME/.config/qt5ct/qt5ct.conf" 2>/dev/null | cut -d= -f2)"
   say "panel: size=$(cat "$PANEL/size") margin=$(cat "$PANEL/margin") expand=$(cat "$PANEL/expand_to_edges") opacity=$(cat "$PANEL/opacity") clock_right=$(grep -c CosmicAppletTime "$PANEL/plugins_wings" 2>/dev/null || true)"
   say "dock: size=$(cat "$DOCK/size") radius=$(cat "$DOCK/border_radius_override" 2>/dev/null) opacity=$(cat "$DOCK/opacity") spacing=$(cat "$DOCK/spacing") padding=$(cat "$DOCK/padding_override" 2>/dev/null) autohide=$(cat "$DOCK/autohide") handle=$(grep -o 'handle_size: [0-9]*' "$DOCK/autohide_behavior" 2>/dev/null | cut -d' ' -f2)"
   say "comp: $(grep -o 'clip_floating_windows: [a-z]*' "$COMP/appearance_settings" 2>/dev/null)"
@@ -504,6 +648,8 @@ revert() {
     "$dir/panel:$PANEL" "$dir/dock:$DOCK" "$dir/cosmic-tk:$TK" \
     "$dir/shortcuts:$CFG/com.system76.CosmicSettings.Shortcuts/v1" \
     "$dir/gtk-3.0:$HOME/.config/gtk-3.0" "$dir/gtk-4.0:$HOME/.config/gtk-4.0" \
+    "$dir/qt5ct:$HOME/.config/qt5ct" "$dir/qt6ct:$HOME/.config/qt6ct" \
+    "$dir/zapzap:$HOME/.var/app/com.rtosta.zapzap/config/ZapZap" \
     "$dir/waycorner:$HOME/.config/waycorner" \
     "$dir/DreamOS-icons:$HOME/.local/share/icons/DreamOS" \
     "$dir/icons-default:$HOME/.icons/default"; do
@@ -567,6 +713,7 @@ case "${1:-apply}" in
   sync) sync ;;
   install-sync) sync; install_sync ;;
   remove-sync) remove_sync ;;
+  check-mode) check_mode ;;
   panel) apply_panel ;;
   comp) apply_comp ;;
   gtk) apply_gtk ;;
@@ -576,5 +723,5 @@ case "${1:-apply}" in
   revert) revert ;;
   doctor) doctor ;;
   tokens) printf '%s\n' "ui=$UI_FONT $UI_SIZE mono=$MONO_FONT $MONO_SIZE radii=$RADIUS_XS/$RADIUS_S/$RADIUS_M/$RADIUS_L dock=$DOCK_SIZE/$DOCK_RADIUS/$DOCK_OPACITY cursor=$CURSOR_THEME" ;;
-  *) echo "usage: appearance.sh [apply|panel|gtk|tk|icons|cursor|revert|doctor|tokens]" >&2; exit 2 ;;
+  *) echo "usage: appearance.sh [apply|panel|gtk|tk|icons|cursor|sync|install-sync|remove-sync|check-mode|revert|doctor|tokens]" >&2; exit 2 ;;
 esac
