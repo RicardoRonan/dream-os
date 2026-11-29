@@ -1,4 +1,4 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
-  <rect x="5.25" y="2.75" width="7.75" height="7.75" rx="1.25" fill="none" stroke="#CCCCCC" stroke-width="1.5"/>
-  <rect x="2.75" y="5.25" width="7.75" height="7.75" rx="1.25" fill="none" stroke="#CCCCCC" stroke-width="1.5"/>
+  <rect class="foreground-stroke" x="5.25" y="2.75" width="7.75" height="7.75" rx="1.25" fill="none" stroke="#CCCCCC" stroke-width="1.5"/>
+  <rect class="foreground-stroke" x="2.75" y="5.25" width="7.75" height="7.75" rx="1.25" fill="none" stroke="#CCCCCC" stroke-width="1.5"/>
 </svg>
