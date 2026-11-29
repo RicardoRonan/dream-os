@@ -146,6 +146,18 @@ EOF
     cp "$SRC/scalable/actions/$icon" "$DEST/scalable/actions/"
     cp "$SRC/scalable/actions/$icon" "$DEST/actions/symbolic/"
   done
+  cp "$SRC/window-close-hover.svg" "$DEST/scalable/actions/"
+  for icon in \
+    window-minimize-symbolic.svg \
+    window-maximize-symbolic.svg \
+    window-restore-symbolic.svg \
+    view-restore-symbolic.svg \
+    window-close-symbolic.svg; do
+    sed 's/#CCCCCC/#5A5A5A/g' "$SRC/scalable/actions/$icon" \
+      > "$DEST/scalable/actions/${icon%.svg}-light.svg"
+  done
+  sed 's/#FF6B6B/#D93025/g' "$SRC/window-close-hover.svg" \
+    > "$DEST/scalable/actions/window-close-hover-light.svg"
   gtk-update-icon-cache -f -t "$DEST" >/dev/null 2>&1 || true
 }
 
@@ -225,37 +237,54 @@ apply_firefox() {
     cat > "$f" <<EOF
 $START
 /* Dream OS: thin window controls and red close on hover.
-   Firefox reads this when legacy stylesheet customizations are enabled. */
+   Firefox 162 draws titlebar glyphs as background images on
+   .toolbarbutton-icon, so override that property, not list-style-image. */
 @namespace url(http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul);
 
-.titlebar-buttonbox toolbarbutton,
-.titlebar-buttonbox .toolbarbutton-icon {
-  -moz-appearance: none !important;
-  min-width: 16px !important;
-  min-height: 16px !important;
-  width: 16px !important;
-  height: 16px !important;
-  padding: 0 !important;
-  margin: 0 !important;
-  list-style-image: none !important;
+.titlebar-button > .toolbarbutton-icon {
+  background-size: 16px 16px !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
 }
-.titlebar-min,
-.titlebar-min .toolbarbutton-icon {
-  list-style-image: url("file://$SRC/scalable/actions/window-minimize-symbolic.svg") !important;
+.titlebar-min > .toolbarbutton-icon {
+  background-image: url("file://$DEST/scalable/actions/window-minimize-symbolic.svg") !important;
 }
-.titlebar-max,
-.titlebar-max .toolbarbutton-icon,
-.titlebar-restore,
-.titlebar-restore .toolbarbutton-icon {
-  list-style-image: url("file://$SRC/scalable/actions/window-maximize-symbolic.svg") !important;
+.titlebar-max > .toolbarbutton-icon {
+  background-image: url("file://$DEST/scalable/actions/window-maximize-symbolic.svg") !important;
 }
-.titlebar-close,
-.titlebar-close .toolbarbutton-icon {
-  list-style-image: url("file://$SRC/scalable/actions/window-close-symbolic.svg") !important;
+.titlebar-restore > .toolbarbutton-icon {
+  background-image: url("file://$DEST/scalable/actions/window-restore-symbolic.svg") !important;
 }
-.titlebar-close:hover,
-.titlebar-close:hover .toolbarbutton-icon {
-  list-style-image: url("file://$SRC/window-close-hover.svg") !important;
+.titlebar-close > .toolbarbutton-icon {
+  background-image: url("file://$DEST/scalable/actions/window-close-symbolic.svg") !important;
+}
+.titlebar-button:not(:hover) > .toolbarbutton-icon {
+  background-color: transparent !important;
+}
+.titlebar-button:hover > .toolbarbutton-icon {
+  background-color: color-mix(in srgb, currentColor 15%, transparent) !important;
+}
+.titlebar-close:hover > .toolbarbutton-icon {
+  background-image: url("file://$DEST/scalable/actions/window-close-hover.svg") !important;
+  background-color: color-mix(in srgb, #FF6B6B 18%, transparent) !important;
+}
+@media (prefers-color-scheme: light) {
+  .titlebar-min > .toolbarbutton-icon {
+    background-image: url("file://$DEST/scalable/actions/window-minimize-symbolic-light.svg") !important;
+  }
+  .titlebar-max > .toolbarbutton-icon {
+    background-image: url("file://$DEST/scalable/actions/window-maximize-symbolic-light.svg") !important;
+  }
+  .titlebar-restore > .toolbarbutton-icon {
+    background-image: url("file://$DEST/scalable/actions/window-restore-symbolic-light.svg") !important;
+  }
+  .titlebar-close > .toolbarbutton-icon {
+    background-image: url("file://$DEST/scalable/actions/window-close-symbolic-light.svg") !important;
+  }
+  .titlebar-close:hover > .toolbarbutton-icon {
+    background-image: url("file://$DEST/scalable/actions/window-close-hover-light.svg") !important;
+    background-color: color-mix(in srgb, #D93025 18%, transparent) !important;
+  }
 }
 EOF
     apply_firefox_userjs "$profile/user.js"

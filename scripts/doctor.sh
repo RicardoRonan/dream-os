@@ -61,6 +61,8 @@ check "window-control icon theme" "test -f $HOME/.local/share/icons/DreamOS-Mono
 check "restore icon alias" "test -f $HOME/.local/share/icons/DreamOS-Monochrome/scalable/actions/view-restore-symbolic.svg"
 check "symbolic icon path" "test -f $HOME/.local/share/icons/DreamOS-Monochrome/actions/symbolic/window-close-symbolic.svg"
 check "symbolic foreground stroke" "grep -q 'class=\"foreground-stroke\"' $HOME/.local/share/icons/DreamOS-Monochrome/scalable/actions/window-close-symbolic.svg"
+check "Firefox titlebar glyphs" "grep -rq 'background-image: url.*window-close-symbolic.svg' $HOME/.config/mozilla/firefox/*/chrome/userChrome.css"
+check "Firefox light glyphs" "test -f $HOME/.local/share/icons/DreamOS-Monochrome/scalable/actions/window-close-symbolic-light.svg"
 check "min/max controls shown" "grep -qx true '$CFG/com.system76.CosmicTk/v1/show_minimize' && grep -qx true '$CFG/com.system76.CosmicTk/v1/show_maximize'"
 check "client-side decorations" "grep -qx ClientSide '$CFG/com.system76.CosmicComp/v1/decoration_preference'"
 check "button order" "gsettings get org.gnome.desktop.wm.preferences button-layout | grep -q ':minimize,maximize,close'"

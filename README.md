@@ -147,13 +147,15 @@ enable it.
 
 `just window-controls` installs a derived `DreamOS-Monochrome` icon theme that
 inherits the current Monochrome pack and replaces only the window-control
-glyphs. Every control uses `− □ ×`, a 16×16 box, and 1.5px strokes. GTK 3/4 and
-Firefox get hover-red close rules that survive COSMIC rewriting `gtk.css`. The
-apply step also requests client-side decorations so those rules reach apps that
-would otherwise use COSMIC server-side controls. It sets a neutral accent text
-override so focused native COSMIC controls stay grey; selected text elsewhere
-follows that color. Native COSMIC header buttons share one style, so close stays
-grey on hover there. Apps with private titlebars need their own override.
+glyphs. Every control uses `− □ ×`, a 16×16 box, and 1.5px strokes. GTK 3/4 get
+hover-red close rules that survive COSMIC rewriting `gtk.css`. Firefox gets a
+titlebar override that replaces the glyph `background-image` and swaps in a red
+close icon on hover, with light and dark variants. The apply step also requests
+client-side decorations so those rules reach apps that would otherwise use
+COSMIC server-side controls. It sets a neutral accent text override so focused
+native COSMIC controls stay grey; selected text elsewhere follows that color.
+Native COSMIC header buttons share one style, so close stays grey on hover
+there. Apps with private titlebars need their own override.
 
 Undo with `just window-controls-revert`.
 
