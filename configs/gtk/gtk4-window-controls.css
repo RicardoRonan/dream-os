@@ -32,7 +32,6 @@ windowcontrols button.titlebutton.close:hover,
 windowcontrols > button.close:hover,
 windowcontrols > button.close:hover > image {
   color: #FF6B6B;
-  background-color: rgba(255, 107, 107, 0.14);
 }
 headerbar windowcontrols button.close:hover image,
 headerbar button.close:hover image,
