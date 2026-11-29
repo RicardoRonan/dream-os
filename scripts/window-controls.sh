@@ -2,8 +2,9 @@
 # Dream OS - uniform thin window controls across user-space apps.
 #
 # Installs a small derived icon theme that inherits the current Monochrome pack
-# and overrides only the four window-control glyphs. Also adds a GTK CSS block
-# for hover-red close and a Firefox userChrome override when a profile exists.
+# and overrides only the four window-control glyphs. Also sets a neutral accent
+# text color for focused native COSMIC controls, adds a GTK CSS block for
+# hover-red close, and applies a Firefox override when profiles exist.
 # User-space only. Backs up before writing. Revert with:
 #   scripts/window-controls.sh revert
 set -euo pipefail
@@ -18,11 +19,15 @@ BACKUP_ROOT="$HOME/.config/dream-os/backups"
 OVERRIDE="$STATE_DIR/icon-theme"
 STATE="$STATE_DIR/window-controls.state"
 FIREFOX_LIST="$STATE_DIR/window-controls.firefox"
+ACCENT_TEXT_LIST="$STATE_DIR/window-controls.accent-text"
 
 BASE="${WINDOW_CONTROLS_BASE:-Cosmic-Monochrome-Dark}"
 THEME="${WINDOW_CONTROLS_THEME:-DreamOS-Monochrome}"
 DEST="$HOME/.local/share/icons/$THEME"
+ACCENT_TEXT="${WINDOW_CONTROLS_ACCENT_TEXT:-#BEBEBEFF}"
 START='/* >>> dream-os-window-controls >>> */'
+USERJS_START='// >>> dream-os-window-controls >>>'
+USERJS_END='// <<< dream-os-window-controls <<<'
 QUIET=0
 
 say() { [ "$QUIET" = 1 ] || printf '%s\n' "$*"; }
@@ -34,6 +39,12 @@ icon_targets=(
   "$CFG/com.system76.CosmicTheme.Dark.Builder/v2/icon_theme"
   "$CFG/com.system76.CosmicTheme.Light.Builder/v2/icon_theme"
 )
+
+accent_text_targets=(
+  "$CFG/com.system76.CosmicTheme.Dark/v2/accent_text"
+  "$CFG/com.system76.CosmicTheme.Light/v2/accent_text"
+)
+accent_text_labels=(dark-v2 light-v2)
 
 backup_live() {
   local ts dir
@@ -47,8 +58,36 @@ backup_live() {
   cp "$CFG/com.system76.CosmicTk/v1/show_minimize" "$dir/show_minimize" 2>/dev/null || true
   cp "$CFG/com.system76.CosmicTk/v1/show_maximize" "$dir/show_maximize" 2>/dev/null || true
   cp "$STATE" "$dir/window-controls.state" 2>/dev/null || true
+  local i
+  for i in "${!accent_text_targets[@]}"; do
+    cp "${accent_text_targets[$i]}" "$dir/accent-text-${accent_text_labels[$i]}" 2>/dev/null || true
+  done
   say "window-controls: backup $dir"
   printf '%s\n' "$dir" > "$STATE_DIR/window-controls.last-backup"
+}
+
+write_accent_state() {
+  local f value
+  [ -f "$ACCENT_TEXT_LIST" ] && return
+  : > "$ACCENT_TEXT_LIST"
+  for f in "${accent_text_targets[@]}"; do
+    if [ -f "$f" ]; then
+      value="$(tr -d '\r\n' < "$f")"
+      [ -n "$value" ] || value="None"
+    else
+      value="unset"
+    fi
+    printf '%s|%s\n' "$f" "$value" >> "$ACCENT_TEXT_LIST"
+  done
+}
+
+set_accent_text() {
+  local f
+  write_accent_state
+  for f in "${accent_text_targets[@]}"; do
+    mkdir -p "$(dirname "$f")"
+    printf 'Some("%s")\n' "$ACCENT_TEXT" > "$f"
+  done
 }
 
 write_state() {
@@ -124,23 +163,69 @@ set_theme() {
   gsettings set org.gnome.desktop.interface icon-theme "$THEME" 2>/dev/null || true
 }
 
+firefox_profiles() {
+  local ini root dir line path relative
+  {
+    for ini in "$HOME/.config/mozilla/firefox/profiles.ini" "$HOME/.mozilla/firefox/profiles.ini"; do
+      [ -f "$ini" ] || continue
+      relative=1
+      while IFS= read -r line; do
+        case "$line" in
+          IsRelative=*) relative="${line#*=}" ;;
+          Path=*)
+            path="${line#*=}"
+            if [ "$relative" = 1 ]; then
+              printf '%s\n' "$(dirname "$ini")/$path"
+            else
+              printf '%s\n' "$path"
+            fi
+            ;;
+        esac
+      done < "$ini"
+    done
+    for root in "$HOME/.config/mozilla/firefox" "$HOME/.mozilla/firefox"; do
+      [ -d "$root" ] || continue
+      for dir in "$root"/*.default*; do
+        [ -d "$dir" ] && printf '%s\n' "$dir"
+      done
+    done
+  } | awk '!seen[$0]++'
+}
+
+apply_firefox_userjs() {
+  local f backup
+  f="$1"
+  backup="$(cat "$STATE_DIR/window-controls.last-backup" 2>/dev/null)/firefox-$(basename "$(dirname "$f")")-user.js"
+  printf '%s|%s\n' "$f" "$backup" >> "$FIREFOX_LIST"
+  if [ -f "$f" ] && grep -qF "$USERJS_START" "$f"; then
+    return
+  fi
+  [ -f "$f" ] && cp "$f" "$backup"
+  cat >> "$f" <<EOF
+$USERJS_START
+user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
+$USERJS_END
+EOF
+}
+
 apply_firefox() {
-  local profile f backup line
+  local profile f backup backup_root line
   : > "$FIREFOX_LIST"
-  for profile in "$HOME"/.mozilla/firefox/*.default*; do
+  backup_root="$(cat "$STATE_DIR/window-controls.last-backup" 2>/dev/null)"
+  while IFS= read -r profile; do
     [ -d "$profile" ] || continue
     mkdir -p "$profile/chrome"
     f="$profile/chrome/userChrome.css"
     backup=""
     if [ -f "$f" ] && ! grep -qF "$START" "$f"; then
-      backup="$(cat "$STATE_DIR/window-controls.last-backup" 2>/dev/null)/firefox-$(basename "$profile")-userChrome.css"
+      backup="$backup_root/firefox-$(basename "$profile")-userChrome.css"
       cp "$f" "$backup"
     fi
     printf '%s|%s\n' "$f" "$backup" >> "$FIREFOX_LIST"
     cat > "$f" <<EOF
 $START
 /* Dream OS: thin window controls and red close on hover.
-   Firefox must have toolkit.legacyUserProfileCustomizations.stylesheets=true. */
+   Firefox reads this when legacy stylesheet customizations are enabled. */
 @namespace url(http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul);
 
 .titlebar-buttonbox toolbarbutton,
@@ -173,11 +258,13 @@ $START
   list-style-image: url("file://$SRC/window-close-hover.svg") !important;
 }
 EOF
+    apply_firefox_userjs "$profile/user.js"
     line="applied"
     [ -n "$backup" ] && line="applied, previous userChrome backed up"
-    say "window-controls: Firefox $profile $line"
-  done
+    say "window-controls: Firefox $(basename "$profile") $line"
+  done < <(firefox_profiles)
 }
+
 
 apply_all() {
   [ -d "$SRC/scalable/actions" ] || { echo "window-controls: missing $SRC" >&2; exit 1; }
@@ -185,10 +272,22 @@ apply_all() {
   [ -f "$STATE" ] || write_state
   install_theme
   set_theme
+  set_accent_text
   bash "$REPO/scripts/gtk-radius.sh" install-watch --quiet
   apply_firefox
   say "window-controls: $THEME active, thin 16px glyphs, close red on hover"
   say "window-controls: log out and in once if an open app still uses its old controls"
+}
+
+strip_userjs_block() {
+  local f tmp
+  f="$1"
+  tmp="$f.dream-os.tmp"
+  awk -v start="$USERJS_START" -v end="$USERJS_END" '
+    $0 == start { skip = 1; next }
+    skip && $0 == end { skip = 0; next }
+    !skip { print }
+  ' "$f" > "$tmp" && mv "$tmp" "$f"
 }
 
 revert() {
@@ -219,6 +318,17 @@ revert() {
   else
     printf '%s\n' "$PREV_DECORATION" > "$DECORATION"
   fi
+  if [ -f "$ACCENT_TEXT_LIST" ]; then
+    while IFS='|' read -r f value; do
+      [ -n "${f:-}" ] || continue
+      mkdir -p "$(dirname "$f")"
+      if [ "${value:-unset}" = unset ] || [ -z "${value:-}" ]; then
+        rm -f "$f"
+      else
+        printf '%s\n' "$value" > "$f"
+      fi
+    done < "$ACCENT_TEXT_LIST"
+  fi
   if [ "${CREATED_THEME:-0}" = 1 ]; then
     rm -rf "$DEST"
   fi
@@ -228,12 +338,15 @@ revert() {
       [ -n "${f:-}" ] || continue
       if [ -n "${backup:-}" ] && [ -f "$backup" ]; then
         mv "$backup" "$f"
+      elif [ -f "$f" ] && grep -qF "$USERJS_START" "$f"; then
+        strip_userjs_block "$f"
+        [ -s "$f" ] || rm -f "$f"
       else
         rm -f "$f"
       fi
     done < "$FIREFOX_LIST"
   fi
-  rm -f "$STATE" "$FIREFOX_LIST" "$STATE_DIR/window-controls.last-backup"
+  rm -f "$STATE" "$ACCENT_TEXT_LIST" "$FIREFOX_LIST" "$STATE_DIR/window-controls.last-backup"
   gtk-update-icon-cache -f -t "$HOME/.local/share/icons/Cosmic-Monochrome-Dark" >/dev/null 2>&1 || true
   say "window-controls: reverted icon theme to $PREV_OVERRIDE"
 }
