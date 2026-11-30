@@ -12,9 +12,9 @@ cat > "$DIR/custom" <<EOF
     // Session / system
     (modifiers: [Super, Alt], key: "Escape"): Terminate,
     (modifiers: [Super, Shift], key: "Escape"): System(LogOut),
-    (modifiers: [Super], key: "Escape", description: Some("Lock Screen (swaylock-fprintd)")): Spawn("$HOME/.local/bin/lock"),
-    (modifiers: [Super], key: "l", description: Some("Lock Screen (swaylock-fprintd)")): Spawn("$HOME/.local/bin/lock"),
-    (modifiers: [Super, Ctrl], key: "q", description: Some("Lock Screen (swaylock-fprintd)")): Spawn("$HOME/.local/bin/lock"),
+    (modifiers: [Super], key: "Escape", description: Some("Lock Screen")): System(LockScreen),
+    (modifiers: [Super], key: "l", description: Some("Lock Screen")): System(LockScreen),
+    (modifiers: [Super, Ctrl], key: "q", description: Some("Lock Screen")): System(LockScreen),
     (modifiers: [Super], key: "q"): Close,
     (modifiers: [Alt], key: "F4"): Close,
 

@@ -73,6 +73,7 @@ check "GTK/Qt follows COSMIC mode" "bash $HOME/.local/share/dream-os/appearance.
 check "SBC-XQ service" "systemctl --user is-enabled dream-os-bt-sbc-xq.service"
 
 echo "-- features --"
+check "stock COSMIC lock screen" "grep -q 'System(LockScreen)' '$CFG/com.system76.CosmicSettings.Shortcuts/v1/custom' && ! grep -q 'swaylock' '$CFG/com.system76.CosmicSettings.Shortcuts/v1/custom' && ! test -x $HOME/.local/bin/lock"
 check "clipboard (cliphist)" "command -v cliphist"
 check "clipboard picker (wofi)" "command -v wofi"
 check "clip-pick bound"      "grep -q clip-pick '$CFG/com.system76.CosmicSettings.Shortcuts/v1/custom'"

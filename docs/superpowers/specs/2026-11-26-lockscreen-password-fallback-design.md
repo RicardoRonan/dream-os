@@ -1,6 +1,8 @@
 # Lock screen password fallback
 
-Status: approved for planning. Date: 2026-11-26.
+Status: abandoned. Date: 2026-11-26. Dream OS now uses the stock COSMIC
+lock screen (`System(LockScreen)`); the custom swaylock-fprintd lock screen was
+removed.
 
 ## Problem
 

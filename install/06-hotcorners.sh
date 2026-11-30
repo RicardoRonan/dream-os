@@ -15,9 +15,6 @@ fi
 
 mkdir -p "$HOME/.config/waycorner"
 LOCK_CMD='["loginctl", "lock-session"]'
-if [ -x "$HOME/.local/bin/lock" ]; then
-  LOCK_CMD="[\"$HOME/.local/bin/lock\"]"
-fi
 cat > "$HOME/.config/waycorner/config.toml" <<EOF
 # Dream OS hot corners (macOS-like). Preview: waycorner --config ~/.config/waycorner/config.toml --preview
 
