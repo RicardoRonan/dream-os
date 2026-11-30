@@ -23,6 +23,31 @@ The top bar stays opaque and the workspace overview (Super+W) does not blur.
 GTK, Electron and XWayland apps decide their own window background, so many of
 them stay opaque even when the theme enables frosted windows.
 
+## Boot time
+
+Current boot on the ThinkPad P15 is about 38 seconds to the end of
+`graphical.target`, but the login screen appears around 29 seconds. The
+breakdown is roughly firmware 8.7s, systemd-boot 4.9s, kernel 12.7s and
+greeter 2.6s.
+
+The largest controllable delay is i915 LSPCON/HPD polling. It logs
+`LSPCON init failed on port D` every couple of seconds during boot. The external
+AOC monitor is on the NVIDIA HDMI output, so the Intel LSPCON probe is unused.
+`scripts/boot-tune.sh` tests `drm_kms_helper.poll=0` for this, shortens the
+systemd-boot menu timeout, disables `NetworkManager-wait-online`, and switches
+Docker to socket activation. All changes are reversible:
+
+```bash
+just boot-status
+sudo just boot-tune
+sudo just boot-tune-revert
+```
+
+`NetworkManager-wait-online` accounts for most of the final 8 seconds to
+`graphical.target`, but it runs after the greeter and does not delay the login
+screen. Firmware time is Lenovo POST; enable Fast Boot in the BIOS to reduce it.
+A full LSPCON fix needs a kernel change, not a COSMIC setting.
+
 ## Hybrid GPU buffer imports
 
 On ThinkPad P15, `cosmic-comp` renders on NVIDIA `renderD129` while some app

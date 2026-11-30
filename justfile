@@ -205,6 +205,18 @@ uninstall:
 fix-login:
     sudo bash scripts/restore-login-screen.sh
 
+# Show boot timing and slow units
+boot-status:
+    bash scripts/boot-tune.sh status
+
+# Apply safe boot-time tuning (needs sudo)
+boot-tune:
+    sudo bash scripts/boot-tune.sh apply
+
+# Revert boot-time tuning (needs sudo)
+boot-tune-revert:
+    sudo bash scripts/boot-tune.sh revert
+
 # Verify installed tooling and applied theme
 doctor:
     bash scripts/doctor.sh
