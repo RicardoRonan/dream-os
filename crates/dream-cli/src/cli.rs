@@ -178,6 +178,8 @@ pub enum ServicesAction {
     Status,
     Install,
     Remove,
+    Disable { name: String },
+    Enable { name: String },
 }
 
 #[derive(Debug, Subcommand)]

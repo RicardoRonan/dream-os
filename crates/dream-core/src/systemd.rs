@@ -47,6 +47,15 @@ pub fn install(
                 || unit.name.ends_with(".path")
             {
                 let _ = run_checked(runner, "systemctl", &["--user", "enable", &unit.name]);
+                if unit.name.ends_with(".timer") || unit.name.ends_with(".path") {
+                    // enable only creates symlinks; start the timer/path now so
+                    // it works without a re-login.
+                    let _ = run_checked(runner, "systemctl", &["--user", "start", &unit.name]);
+                } else if unit.contents.contains("[Install]") {
+                    // Long-running user services should pick up the new unit
+                    // immediately instead of waiting for the next login.
+                    let _ = run_checked(runner, "systemctl", &["--user", "restart", &unit.name]);
+                }
             }
         }
     }

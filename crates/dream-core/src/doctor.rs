@@ -161,12 +161,17 @@ pub fn run(paths: &Paths, compat: &Compat, runner: &dyn Runner) -> Report {
         "optional tray host",
     );
 
+    let services_config = crate::services::ServicesConfig::load(paths);
     for (unit, label) in [
         ("dream-os-appearance.timer", "appearance sync timer"),
         ("dream-os-bt-sbc-xq.service", "SBC-XQ service"),
         ("dream-os-mouse.service", "mouse relay service"),
         ("dream-os-ds4.service", "DS4 tray service"),
     ] {
+        if crate::services::service_key(unit).is_some_and(|key| !services_config.enabled(key)) {
+            report.ok(label, "disabled by services.toml");
+            continue;
+        }
         if runner.which("systemctl").is_none() {
             report.warn(label, "systemctl unavailable");
             continue;

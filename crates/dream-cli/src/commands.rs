@@ -443,6 +443,16 @@ fn services(action: ServicesAction, ctx: &Context_) -> Result<i32> {
             println!("services removed");
             Ok(0)
         }
+        ServicesAction::Disable { name } => {
+            dream_core::services::set_enabled(&ctx.paths, &ctx.runner, &name, false, ctx.dry_run)?;
+            println!("{name} disabled");
+            Ok(0)
+        }
+        ServicesAction::Enable { name } => {
+            dream_core::services::set_enabled(&ctx.paths, &ctx.runner, &name, true, ctx.dry_run)?;
+            println!("{name} enabled");
+            Ok(0)
+        }
     }
 }
 
