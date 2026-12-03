@@ -214,13 +214,13 @@ fn gtk_radius(action: GtkAction, ctx: &Context_) -> Result<i32> {
     match action {
         GtkAction::Apply => {
             let radius = std::fs::read_to_string(ctx.repo.join("configs/gtk/gtk-radius.css"))
-                .unwrap_or_default();
+                .unwrap_or_else(|_| dream_core::appearance::RADIUS_CSS.to_string());
             let controls3 =
                 std::fs::read_to_string(ctx.repo.join("configs/gtk/gtk3-window-controls.css"))
-                    .unwrap_or_default();
+                    .unwrap_or_else(|_| dream_core::appearance::CONTROLS_GTK3_CSS.to_string());
             let controls4 =
                 std::fs::read_to_string(ctx.repo.join("configs/gtk/gtk4-window-controls.css"))
-                    .unwrap_or_default();
+                    .unwrap_or_else(|_| dream_core::appearance::CONTROLS_GTK4_CSS.to_string());
             let changed = gtk::apply(&ctx.paths, &radius, &controls3, &controls4, ctx.dry_run)?;
             for path in changed {
                 println!("  {path}");
@@ -633,9 +633,23 @@ pub fn ensure_repo(ctx: &Context_) -> Result<()> {
     Ok(())
 }
 
+fn command_needs_repo(command: &Command) -> bool {
+    matches!(
+        command,
+        Command::Theme {
+            action: ThemeAction::Apply
+        } | Command::Appearance {
+            action: AppearanceAction::Apply | AppearanceAction::DryRun
+        } | Command::WindowControls {
+            action: WindowControlsAction::Apply
+        } | Command::Install { .. }
+            | Command::Patches { .. }
+    )
+}
+
 pub fn run_main(cli: crate::cli::Cli) -> Result<i32> {
     let ctx = make_context(&cli);
-    if !matches!(cli.command, Command::Compat) {
+    if command_needs_repo(&cli.command) {
         ensure_repo(&ctx).context("checking repository root")?;
     }
     run(cli.command, &ctx)

@@ -11,9 +11,9 @@ use crate::paths::Paths;
 use crate::process::{Runner, run_optional};
 use crate::theme::Tokens;
 
-const RADIUS_CSS: &str = include_str!("../../../configs/gtk/gtk-radius.css");
-const CONTROLS_GTK3_CSS: &str = include_str!("../../../configs/gtk/gtk3-window-controls.css");
-const CONTROLS_GTK4_CSS: &str = include_str!("../../../configs/gtk/gtk4-window-controls.css");
+pub const RADIUS_CSS: &str = include_str!("../../../configs/gtk/gtk-radius.css");
+pub const CONTROLS_GTK3_CSS: &str = include_str!("../../../configs/gtk/gtk3-window-controls.css");
+pub const CONTROLS_GTK4_CSS: &str = include_str!("../../../configs/gtk/gtk4-window-controls.css");
 
 #[derive(Clone, Debug, Default)]
 pub struct ApplyOptions {

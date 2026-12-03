@@ -146,6 +146,40 @@ fn active_window_dry_run_does_not_clone() {
 }
 
 #[test]
+fn sync_and_gtk_radius_do_not_require_a_repo() {
+    let home = tempfile::tempdir().unwrap();
+    let cwd = tempfile::tempdir().unwrap();
+    for command in [
+        vec![
+            "--home",
+            home.path().to_str().unwrap(),
+            "--dry-run",
+            "appearance",
+            "sync",
+        ],
+        vec![
+            "--home",
+            home.path().to_str().unwrap(),
+            "--dry-run",
+            "gtk-radius",
+            "apply",
+        ],
+    ] {
+        let output = Command::new(env!("CARGO_BIN_EXE_dream"))
+            .args(command)
+            .current_dir(cwd.path())
+            .env("PATH", "/usr/bin:/bin")
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+}
+
+#[test]
 fn doctor_is_read_only() {
     let home = tempfile::tempdir().unwrap();
     let output = run(home.path(), &["doctor"]);
