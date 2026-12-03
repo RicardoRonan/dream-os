@@ -1,15 +1,13 @@
-/* Dream OS: 12px corners for GTK 3 and GTK 4 apps.
+/* Dream OS: Cutefish-style corners for GTK 3 and GTK 4 apps.
    Loaded after COSMIC's generated gtk.css, which only defines colours.
    Tiled, maximized and fullscreen windows stay square. */
 
 /* --- GTK 3 window frame --- */
-decoration {
-  border-radius: 12px;
-}
+decoration { border-radius: 14px; }
 .background .titlebar,
 .background .titlebar:backdrop {
-  border-top-left-radius: 12px;
-  border-top-right-radius: 12px;
+  border-top-left-radius: 14px;
+  border-top-right-radius: 14px;
 }
 .background.tiled .titlebar,
 .background.tiled-top .titlebar,
@@ -23,34 +21,26 @@ decoration {
 }
 
 /* --- GTK 4 window frame --- */
-window.csd {
-  border-radius: 12px;
-}
+window.csd { border-radius: 14px; }
 window.csd.tiled,
 window.csd.tiled-top,
 window.csd.tiled-left,
 window.csd.tiled-right,
 window.csd.tiled-bottom,
 window.csd.maximized,
-window.csd.fullscreen {
-  border-radius: 0;
-}
+window.csd.fullscreen { border-radius: 0; }
 
 /* --- popovers and menus --- */
 popover.background,
 popover > contents,
-popover.menu > contents {
-  border-radius: 12px;
-}
+popover.menu > contents { border-radius: 14px; }
 
 /* --- cards and boxed lists --- */
 .card,
 button.card,
 menubutton.card > button,
 list.boxed-list,
-list.content {
-  border-radius: 12px;
-}
+list.content { border-radius: 12px; }
 list.boxed-list > row:first-child,
 list.content > row:first-child {
   border-top-left-radius: 12px;

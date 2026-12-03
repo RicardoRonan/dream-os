@@ -6,7 +6,7 @@
 set $mod Mod4
 set $term kitty
 set $menu wofi --show drun
-set $wp ~/.local/share/backgrounds/dream-os/dream-os-dark.svg
+set $wp ~/.local/share/backgrounds/dream-os/dream-os-dark.png
 
 ### Autostart
 exec swaybg -i $wp -m fill

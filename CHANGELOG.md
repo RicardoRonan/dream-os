@@ -32,6 +32,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   instead of the stock status area, clearing duplicate grey placeholder icons
   left by the COSMIC 1.11 tray bug. Falls back to the stock applet when Status
   Hub is not installed.
+- **Cutefish-inspired shell**: the panel now puts the account avatar and a live
+  Active Window title on the left; Clip Keep and Quick Settings (control centre,
+  grouped notifications, privacy indicators, battery percentage) sit with the
+  Status Hub and clock on the right. `just active-window` builds the optional
+  title applet; `install/04-features.sh` installs and configures the rest.
+- **Login backdrop**: `assets/wallpapers/dream-os-login.png` is a soft-blurred,
+  darkened copy of the Obsidian wallpaper. `install/02-identity.sh` writes it to
+  the greeter's wallpaper state, separate from the desktop's per-mode
+  background, so the login screen is minimal without softening the desktop.
+- **PNG wallpapers**: the shipped wallpapers are now 3840×2160 PNGs, because
+  COSMIC's background decoder does not support SVG. The SVGs remain as source.
 - **Invisible dock handle (optional)**: `patches/cosmic-panel-invisible-handle.patch`
   and `scripts/panel-handle.sh` build a local cosmic-panel that keeps the
   auto-hide strip transparent. `just panel-handle` installs it and raises the
@@ -53,6 +64,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   controls. `just window-controls-revert` restores the previous values.
 
 ### Changed
+- Adopted Cutefish's 8/10/12/14 px radius scale (windows and menus 14,
+  cards 12) in the COSMIC theme exports, installer seeds and GTK CSS.
 - Documented launcher and App Library close as immediate. A 200ms fade-out
   would have to delay `destroy_layer_surface`, which keeps the launcher's
   exclusive keyboard grab and the App Library's fullscreen click target.

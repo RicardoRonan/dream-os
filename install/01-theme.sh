@@ -33,10 +33,10 @@ for pair in "Dark:$DARK" "Light:$LIGHT"; do
   write "$dir" corner_radii <<'EOF'
 (
     radius_0: (0.0, 0.0, 0.0, 0.0),
-    radius_xs: (6.0, 6.0, 6.0, 6.0),
-    radius_s: (8.0, 8.0, 8.0, 8.0),
+    radius_xs: (8.0, 8.0, 8.0, 8.0),
+    radius_s: (10.0, 10.0, 10.0, 10.0),
     radius_m: (12.0, 12.0, 12.0, 12.0),
-    radius_l: (16.0, 16.0, 16.0, 16.0),
+    radius_l: (14.0, 14.0, 14.0, 14.0),
     radius_xl: (160.0, 160.0, 160.0, 160.0),
 )
 EOF

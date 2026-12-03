@@ -8,7 +8,7 @@ surface steps, not shadows.
 
 - **One color.** Everything is neutral except the accent, so any accent the user
   picks stays in harmony.
-- **Lines, not shadows.** Windows use a 1px hairline border and 16px corners,
+- **Lines, not shadows.** Windows use a 1px hairline border and 14px corners,
   not drop shadows. Tiled and maximized windows stay square.
 - **Two independent faces.** Obsidian (dark) and Titan (light) are tuned
   separately, not a naive inversion.
@@ -41,7 +41,7 @@ surface steps, not shadows.
 
 | Token | Value |
 |-------|-------|
-| corner radii | 6px xs / 8px s / 12px m / 16px l; 0 for flush edges; 160px pills |
+| corner radii | 8px xs / 10px s / 12px m / 14px l; 0 for flush edges; 160px pills |
 | dock | 12px (matches window corners) |
 | spacing | Standard density (`space_m` = 24) |
 | active window hint | grey, 1px |
@@ -51,10 +51,10 @@ surface steps, not shadows.
 
 The radius scale is concentric, not one value everywhere:
 
-- `6px` for checkboxes, icon buttons and tags.
-- `8px` for inputs, menu items and small cards.
-- `12px` for windows, popovers, dialogs, cards and the floating dock.
-- `16px` for large sheets.
+- `8px` for checkboxes, icon buttons and tags.
+- `10px` for inputs, menu items and small cards.
+- `12px` for cards, dialogs and the floating dock.
+- `14px` for windows, popovers and large sheets.
 - `0` for the full-width top bar and for tiled, maximized and fullscreen windows.
 - `160px` (`radius_xl`) for pill controls.
 

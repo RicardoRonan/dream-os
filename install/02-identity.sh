@@ -11,24 +11,50 @@ mkdir -p "$TK"
 # ---- wallpaper -------------------------------------------------------------
 BG="$HOME/.local/share/backgrounds/dream-os"
 mkdir -p "$BG"
-for f in "$REPO"/assets/wallpapers/*.svg; do
-  [ -e "$BG/$(basename "$f")" ] || cp "$f" "$BG/"
+for f in "$REPO"/assets/wallpapers/*; do
+  [ -e "$f" ] && cp -f "$f" "$BG/"
 done
-CB="$CFG/cosmic/com.system76.CosmicBackground/v1"
-mkdir -p "$CB"
-[ -f "$CB/all" ] || cat > "$CB/all" <<EOF
+
+write_bg() {
+  local dir="$1" source="$2"
+  mkdir -p "$dir"
+  for key in all base; do
+    cat > "$dir/$key" <<EOF
 (
     output: "all",
-    source: Path("$BG/dream-os-dark.svg"),
+    source: Path("$source"),
     filter_by_theme: false,
     rotation_frequency: 300,
+    transition_duration: 500,
     filter_method: Lanczos,
     scaling_mode: Zoom,
     sampling_method: Alphanumeric,
 )
 EOF
-echo "true" > "$CB/same-on-all"
-echo "Wallpaper installed -> $BG (dark active; pick dream-os-light.svg in Settings for light)."
+  done
+  echo "true" > "$dir/same-on-all"
+  echo "[]" > "$dir/backgrounds"
+}
+
+# COSMIC 1.12 uses per-mode backgrounds; the theme bundle carries its own copy
+# so switching themes cannot reintroduce the old image.
+write_bg "$CFG/cosmic/com.system76.CosmicBackground.Dark/v1"  "$BG/dream-os-dark.png"
+write_bg "$CFG/cosmic/com.system76.CosmicBackground.Light/v1" "$BG/dream-os-light.png"
+write_bg "$CFG/cosmic/com.system76.CosmicBackground/v1"       "$BG/dream-os-dark.png"
+for mode in dark light; do
+  dir="$CFG/cosmic/com.system76.CosmicThemeBundle.dream-os-$mode.Background/v1"
+  [ -d "$dir" ] && write_bg "$dir" "$BG/dream-os-$mode.png"
+done
+
+# cosmic-greeter reads the current wallpaper from the state store, separately
+# from the desktop's per-mode config. Keep the login screen on its own blurred
+# image so the desktop stays sharp.
+STATE="$HOME/.local/state/cosmic/com.system76.CosmicBackground/v1"
+mkdir -p "$STATE"
+output="$(sed -n 's/^\[("\([^"]*\)".*/\1/p' "$STATE/wallpapers" 2>/dev/null | head -1)"
+[ -n "$output" ] || output="eDP-1"
+printf '[("%s", Path("%s"))]\n' "$output" "$BG/dream-os-login.png" > "$STATE/wallpapers"
+echo "Wallpaper installed -> $BG (dark + light + blurred login backdrop)."
 
 # ---- cursors (Vimix) -------------------------------------------------------
 find_cursor() {

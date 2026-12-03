@@ -32,10 +32,10 @@ ICON_THEME_FILE="$STATE_DIR/icon-theme"
 [ -s "$ICON_THEME_FILE" ] && ICON_THEME="$(tr -d '[:space:]' < "$ICON_THEME_FILE")"
 CURSOR_THEME="Vimix-cursors"
 CURSOR_SIZE="24"
-RADIUS_XS=6
-RADIUS_S=8
+RADIUS_XS=8
+RADIUS_S=10
 RADIUS_M=12
-RADIUS_L=16
+RADIUS_L=14
 RADIUS_XL=160
 PANEL_SIZE="XS"
 PANEL_OPACITY="1.0"
@@ -52,6 +52,16 @@ fi
 DOCK_SPACING=8
 
 say() { printf '%s\n' "$*"; }
+
+has_applet() {
+  local id="$1" dir
+  for dir in "$HOME/.local/share/flatpak/exports/share/applications" \
+             "/var/lib/flatpak/exports/share/applications" \
+             "$HOME/.local/share/applications"; do
+    [ -f "$dir/$id.desktop" ] && return 0
+  done
+  return 1
+}
 
 is_dark_mode() {
   local value
@@ -328,28 +338,43 @@ EOF
 panel_wings() {
   local status="com.system76.CosmicAppletStatusArea"
   local hub="io.github.marcelogomes90.cosmic-ext-applet-status-hub"
-  if [ -f "$HOME/.local/share/flatpak/exports/share/applications/$hub.desktop" ] \
-     || [ -f "/var/lib/flatpak/exports/share/applications/$hub.desktop" ]; then
+  if has_applet "$hub"; then
     status="$hub"
   fi
-  cat <<EOF
-Some((
-    [
-        "dev.cappsy.CosmicExtAppletLogoMenu",
-        "com.system76.CosmicPanelWorkspacesButton",
-        "io.github.cosmic_utils.weather-applet",
-    ],
-    [
-        "$status",
-        "com.system76.CosmicAppletBattery",
-        "com.system76.CosmicAppletNetwork",
-        "com.system76.CosmicAppletBluetooth",
-        "com.system76.CosmicAppletAudio",
-        "com.system76.CosmicAppletNotifications",
-        "com.system76.CosmicAppletTime",
-    ],
-))
-EOF
+
+  local left=("dev.cappsy.CosmicExtAppletLogoMenu")
+  local active="com.github.sammyfischer.ActiveWindowApplet"
+  if has_applet "$active"; then
+    left+=("$active")
+  fi
+
+  local right=("$status")
+  local clip="io.github.marcelogomes90.cosmic-ext-applet-clip-keep"
+  local quick="io.github.DrakRosmann.CosmicExtAppletQuickSettings"
+  if has_applet "$clip"; then
+    right+=("$clip")
+  fi
+  if has_applet "$quick"; then
+    # Quick Settings owns the status cluster and notification centre.
+    right+=("$quick")
+  else
+    right+=(
+      "com.system76.CosmicAppletBattery"
+      "com.system76.CosmicAppletNetwork"
+      "com.system76.CosmicAppletBluetooth"
+      "com.system76.CosmicAppletAudio"
+      "com.system76.CosmicAppletNotifications"
+    )
+  fi
+  right+=("com.system76.CosmicAppletTime")
+
+  {
+    printf 'Some((\n    [\n'
+    for item in "${left[@]}"; do printf '        "%s",\n' "$item"; done
+    printf '    ],\n    [\n'
+    for item in "${right[@]}"; do printf '        "%s",\n' "$item"; done
+    printf '    ],\n))\n'
+  }
 }
 
 apply_panel() {

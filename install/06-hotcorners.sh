@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Dream OS - hot corners via waycorner (top-left -> overview, bottom-right -> launcher).
+# Dream OS - hot corners via waycorner (top-left -> overview, bottom-right -> app library).
 # User-space only. Idempotent.
 set -euo pipefail
 
@@ -26,7 +26,7 @@ timeout_ms = 250
 color = "#FF4C8DFF"
 
 [launcher]
-enter_command = ["cosmic-launcher"]
+enter_command = ["cosmic-app-library"]
 locations = ["bottom_right"]
 size = 10
 timeout_ms = 250

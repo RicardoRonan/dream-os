@@ -12,6 +12,8 @@ PANEL="$CFG/cosmic/com.system76.CosmicPanel.Panel/v1"
 APPLETS=(
   dev.cappsy.CosmicExtAppletLogoMenu
   io.github.marcelogomes90.cosmic-ext-applet-status-hub
+  io.github.DrakRosmann.CosmicExtAppletQuickSettings
+  io.github.marcelogomes90.cosmic-ext-applet-clip-keep
   com.github.codevardhan.caffeine-applet
   io.github.cosmic_utils.sysinfo-applet
   dev.DBrox.CosmicPrivacyIndicator
@@ -32,23 +34,67 @@ fi
 # Wing order and clock position live in scripts/appearance.sh so 03 and 04
 # cannot drift apart.
 bash "$REPO/scripts/appearance.sh" panel
-echo "Panel: Logo Menu + weather left; Status Hub + clock right."
+echo "Panel: Logo Menu + Active Window left; Status Hub + Clip Keep + Quick Settings + clock right."
 
-# ---- Logo Menu: hamburger "menu button" icon -------------------------------
-# The applet is sandboxed, so the SVG must live somewhere it can read (its config dir).
+# ---- Logo Menu: avatar/power menu -----------------------------------------
+# The applet is sandboxed, so its images and menu config live in its config dir.
 LM="$CFG/cosmic/dev.cappsy.CosmicExtAppletLogoMenu"
 if flatpak info --user dev.cappsy.CosmicExtAppletLogoMenu >/dev/null 2>&1; then
-  if [ ! -f "$LM/v1/custom_logo_path" ] || [ ! -f "$LM/dream-os-menu-symbolic.svg" ]; then
-    mkdir -p "$LM/v1"
+  mkdir -p "$LM/v1"
+  if [ -f "/var/lib/AccountsService/icons/$USER" ] && command -v python3 >/dev/null 2>&1; then
+    python3 - "/var/lib/AccountsService/icons/$USER" "$LM/avatar.svg" <<'PY'
+import base64, sys
+from pathlib import Path
+src, dst = Path(sys.argv[1]), Path(sys.argv[2])
+data = base64.b64encode(src.read_bytes()).decode()
+dst.write_text(f'''<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs><clipPath id="avatar"><circle cx="32" cy="32" r="32"/></clipPath></defs>
+  <image clip-path="url(#avatar)" x="0" y="0" width="64" height="64" preserveAspectRatio="xMidYMid slice" href="data:image/png;base64,{data}"/>
+</svg>
+''')
+PY
+    printf '"%s"\n' "$LM/avatar.svg" > "$LM/v1/custom_logo_path"
+    echo "Logo Menu set to the account avatar."
+  else
     cp "$REPO/assets/icons/DreamOS/scalable/actions/dream-os-menu-symbolic.svg" \
        "$LM/dream-os-menu-symbolic.svg"
-    printf '"Cosmic (Symbolic)"\n' > "$LM/v1/logo"
-    echo "true" > "$LM/v1/custom_logo_active"
     printf '"%s"\n' "$LM/dream-os-menu-symbolic.svg" > "$LM/v1/custom_logo_path"
+    echo "Logo Menu set to the hamburger fallback icon."
   fi
-  # kill stale applet instances so the new logo loads on panel restart
+  printf '"Cosmic (Symbolic)"\n' > "$LM/v1/logo"
+  echo "true" > "$LM/v1/custom_logo_active"
+  if [ ! -f "$LM/v1/menu_items" ]; then
+    cat > "$LM/v1/menu_items" <<'EOF'
+(
+    items: [
+        (item_type: LaunchAction, label: Some("About This Computer"), command: Some("cosmic-settings about")),
+        (item_type: LaunchAction, label: Some("System Settings"), command: Some("cosmic-settings")),
+        (item_type: Divider, label: None, command: None),
+        (item_type: PowerAction, label: Some("Suspend"), command: Some("Suspend")),
+        (item_type: PowerAction, label: Some("Restart"), command: Some("Restart")),
+        (item_type: PowerAction, label: Some("Shut Down"), command: Some("Shutdown")),
+        (item_type: Divider, label: None, command: None),
+        (item_type: PowerAction, label: Some("Lock Screen"), command: Some("Lock")),
+        (item_type: PowerAction, label: Some("Log Out"), command: Some("Logout")),
+    ],
+)
+EOF
+  fi
+  # kill stale applet instances so the avatar/menu load on panel restart
   for _p in $(pgrep -f cosmic-ext-applet-logomenu); do kill "$_p" 2>/dev/null || true; done
-  echo "Logo Menu set to a hamburger menu-button icon."
+fi
+
+# ---- Quick Settings: Cutefish-style control centre -------------------------
+QS="$CFG/cosmic/io.github.DrakRosmann.CosmicExtAppletQuickSettings/v1"
+if flatpak info --user io.github.DrakRosmann.CosmicExtAppletQuickSettings >/dev/null 2>&1; then
+  mkdir -p "$QS"
+  printf '["wifi", "bluetooth", "dark-mode", "do-not-disturb", "microphone"]\n' > "$QS/tiles"
+  echo "true" > "$QS/show_battery_percentage"
+  echo '"small"' > "$QS/bar_spacing"
+  echo '"medium"' > "$QS/panel_icon_size"
+  echo "true" > "$QS/hide_active_tiles"
+  [ -f "$QS/hidden_panel_icons" ] || echo '[]' > "$QS/hidden_panel_icons"
+  echo "Quick Settings configured (Cutefish-style tiles + battery percentage)."
 fi
 
 # ---- notifications daemon ownership ---------------------------------------

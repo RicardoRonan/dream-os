@@ -32,8 +32,13 @@ See [`rice/README.md`](rice/README.md) for the rice.
 - Pure neutral grayscale (no color cast); the accent is the only chroma.
 - Accent default **Signal blue `#4C8DFF`**; changed in Settings → Desktop → Appearance
   (curated palette + custom picker).
-- **Concentric radius scale** 6 / 8 / 12 / 16 px, 12 px dock; Standard density;
+- **Concentric radius scale** 8 / 10 / 12 / 14 px, 12 px dock; Standard density;
   hairlines instead of shadows; **neutral-grey** active-window ring.
+- **Cutefish-style shell**: avatar power menu, live active-window title, Quick
+  Settings control centre with grouped notifications, Clip Keep, and a soft
+  blurred login backdrop (separate from the desktop wallpaper). The greeter
+  keeps COSMIC's own centered login card; only its backdrop, theme and avatar
+  are themed, not replaced with Cutefish's compositor-drawn pod.
 - Frosted glass on the dock, floating windows and maximized COSMIC apps (Low
   strength); system UI and applet popups stay unblurred.
 - Fonts: **SF Pro Text** (UI, falls back to bundled **Inter**), **JetBrains Mono
@@ -45,15 +50,20 @@ See [`rice/README.md`](rice/README.md) for the rice.
 |-------|--------|----------|
 | 00 system | `install/00-system-apt.sh` | Papirus icons + grey folders, Vimix cursors, libinput-gestures, kdeconnect, ydotool |
 | 01 theme | `install/01-theme.sh` | Obsidian/Titan seeds + `.ron` import, density |
-| 02 identity | `install/02-identity.sh` | wallpaper, cursors, icons, bundled fonts |
+| 02 identity | `install/02-identity.sh` | PNG wallpapers + blurred login backdrop, cursors, icons, bundled fonts |
 | 03 desktop | `install/03-desktop.sh` | full-width top bar, clock right, 48px dock |
-| 04 features | `install/04-features.sh` | Logo Menu, applets, gestures, mouse buttons, panel |
+| 04 features | `install/04-features.sh` | avatar Logo Menu, Active Window, Quick Settings, Clip Keep, applets, gestures, mouse buttons, panel |
 | 05 crossapp | `install/05-crossapp.sh` | GTK/Qt font + theme sync, Bluetooth SBC-XQ |
 | 06 hotcorners | `install/06-hotcorners.sh` | waycorner hot corners |
 | 07 shortcuts | `install/07-shortcuts.sh` | launcher, lock, window arrangement, screenshots |
 | 08 session | `install/08-session.sh` | restore apps after login |
 | 09 icons | `install/09-power-icons.sh` | DreamOS icon overrides |
 | 10 uninstall | `install/10-uninstall.sh` | remove Dream OS user files |
+
+The live app-name item is the optional **Active Window** applet:
+`just active-window` builds it from source and re-applies the panel. It needs
+Rust and the COSMIC build headers; the install script prints the apt line if
+they are missing.
 
 ## Usage
 
@@ -87,6 +97,7 @@ just rice
 | `Super+Alt+Escape` | Terminate app |
 | `Super+Q`, `Alt+F4` | Close window |
 | `Print`, `Super+Shift+S` | Screenshot and annotate with CosmicShot |
+| `Super+Shift+Alt+R` | Record the screen with CosmicShot |
 
 ### Apps
 

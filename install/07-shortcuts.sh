@@ -81,12 +81,13 @@ cat > "$DIR/custom" <<EOF
     (modifiers: [Ctrl], key: "space"): System(InputSourceSwitch),
 
     // Dream OS
-    (modifiers: [Super], key: "v", description: Some("Clipboard History")): Spawn("$HOME/.local/bin/clip-pick"),
+    (modifiers: [Super], key: "v", description: Some("Clipboard History")): Spawn("flatpak run io.github.marcelogomes90.cosmic-ext-applet-clip-keep --toggle"),
     (modifiers: [Alt], key: "space", description: Some("Hex dictation (toggle)")): Spawn("$HOME/.local/bin/hex-dictation-toggle"),
 
     // Media / hardware keys
     (modifiers: [], key: "Print", description: Some("Screenshot + annotate")): Spawn("$HOME/.local/bin/cosmicshot region"),
     (modifiers: [Super, Shift], key: "s", description: Some("Screenshot + annotate")): Spawn("$HOME/.local/bin/cosmicshot region"),
+    (modifiers: [Super, Shift, Alt], key: "r", description: Some("Record screen")): Spawn("$HOME/.local/bin/cosmicshot record --target screen"),
     (modifiers: [], key: "XF86AudioRaiseVolume"): System(VolumeRaise),
     (modifiers: [], key: "XF86AudioLowerVolume"): System(VolumeLower),
     (modifiers: [], key: "XF86AudioMute"): System(Mute),

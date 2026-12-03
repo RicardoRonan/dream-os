@@ -69,6 +69,10 @@ mouse:
 cosmicshot:
     bash scripts/install-cosmicshot.sh
 
+# Build/install the optional Active Window applet (live app name in the bar)
+active-window:
+    bash scripts/install-active-window.sh
+
 # Prefer SBC-XQ on Bluetooth devices that offer the profile
 bt-xq:
     bash scripts/bt-sbc-xq.sh install
@@ -126,10 +130,9 @@ weylus:
 mako:
     systemctl --user unmask --now mako.service
 
-# Clipboard manager history
+# Open Clip Keep
 clip:
-    systemctl --user enable --now cliphist.service
-    pgrep -x clip-pick >/dev/null || true
+    flatpak run io.github.marcelogomes90.cosmic-ext-applet-clip-keep --toggle
 
 # Local cosmic-launcher with subtle open and Alt+Tab animations
 launcher-alt-tab:

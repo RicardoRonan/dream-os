@@ -101,7 +101,7 @@ instead.
 ## Dream OS identity
 
 - **Palette:** pure grayscale + Signal blue `#4C8DFF` (see `rice/waybar/style.css`).
-- **Wallpaper:** `~/.local/share/backgrounds/dream-os/dream-os-dark.svg` (via swaybg).
+- **Wallpaper:** `~/.local/share/backgrounds/dream-os/dream-os-dark.png` (via swaybg).
 - **Fonts:** JetBrainsMono Nerd Font for the bar; SF Pro Text / Inter for apps.
 
 ## niri + DMS (Fedora / Arch)

@@ -3,20 +3,14 @@
 Dream OS pairs the theme with a small, curated set of OS-like features. Nothing
 here touches the bootloader or drivers.
 
-## Clipboard history (Windows-style)
+## Clipboard history
 
-Already wired: `Super+V` runs `~/.local/bin/clip-pick` (cliphist + wofi), which
-shows history and pastes the selection.
-
-For a closer Windows feel (popup near the cursor, click-to-paste), use the COSMIC
-clipboard applet (`io.github.cosmic_utils.cosmic-ext-applet-clipboard-manager`):
-
-- Add it in Settings -> Desktop -> Panel -> Applets.
-- Bind `Super+V` to `cosmic-ext-applet-clipboard-manager --toggle`.
-- Direct click-to-paste additionally needs `ydotool` + `ydotoold`
-  (`systemctl --user enable --now ydotool`).
-- COSMIC 1.9 cannot yet pop the panel menu open at the cursor without a click,
-  so the shortcut uses a top-anchored overlay. A known upstream limitation.
+`Super+V` opens **Clip Keep**
+(`io.github.marcelogomes90.cosmic-ext-applet-clip-keep`), installed by
+`install/04-features.sh`. It stores text, files and images, searches history,
+pins entries, and pastes back into the window you came from. The applet is on
+the panel beside the Status Hub and Quick Settings; its shortcut is written by
+`install/07-shortcuts.sh`.
 
 ## 3-finger gestures
 
