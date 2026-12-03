@@ -15,6 +15,7 @@ pub mod appearance;
 pub mod atomic;
 pub mod backup;
 pub mod compat;
+pub mod cursor;
 pub mod desktop;
 pub mod doctor;
 pub mod gtk;

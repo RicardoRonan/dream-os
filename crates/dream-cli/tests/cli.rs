@@ -121,6 +121,31 @@ fn appearance_dry_run_does_not_touch_the_home() {
 }
 
 #[test]
+fn install_all_dry_run_writes_nothing() {
+    let home = tempfile::tempdir().unwrap();
+    let output = run(home.path(), &["--dry-run", "install", "all"]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    assert!(!home.path().join(".config").exists());
+    assert!(!home.path().join(".local").exists());
+}
+
+#[test]
+fn services_dry_run_writes_nothing() {
+    let home = tempfile::tempdir().unwrap();
+    let output = run(home.path(), &["--dry-run", "services", "install"]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    assert!(!home.path().join(".config/systemd/user").exists());
+}
+
+#[test]
+fn active_window_dry_run_does_not_clone() {
+    let home = tempfile::tempdir().unwrap();
+    let output = run(home.path(), &["--dry-run", "install", "active-window"]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    assert!(!home.path().join(".cache/dream-os").exists());
+}
+
+#[test]
 fn doctor_is_read_only() {
     let home = tempfile::tempdir().unwrap();
     let output = run(home.path(), &["doctor"]);

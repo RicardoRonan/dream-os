@@ -232,8 +232,10 @@ fn apply_panel(
     let dock_dir = paths
         .cosmic_component("com.system76.CosmicPanel.Dock")
         .unwrap_or_else(|| paths.cosmic().join("com.system76.CosmicPanel.Dock/v1"));
-    std::fs::create_dir_all(&panel_dir)?;
-    std::fs::create_dir_all(&dock_dir)?;
+    if !options.dry_run {
+        std::fs::create_dir_all(&panel_dir)?;
+        std::fs::create_dir_all(&dock_dir)?;
+    }
 
     let desired = desired_panel(paths);
     let existing = std::fs::read_to_string(panel_dir.join("plugins_wings"))
@@ -359,6 +361,7 @@ fn apply_gtk(
 ) -> Result<()> {
     let icon = tokens.icon_theme.clone();
     let cursor = tokens.cursor.theme.clone();
+    let gtk_theme = gtk_theme_name(is_dark(paths));
     for major in [3, 4] {
         let dir = paths.gtk(major);
         let settings = format!(
@@ -394,14 +397,7 @@ fn apply_gtk(
             ("icon-theme", icon.clone()),
             ("cursor-theme", cursor.clone()),
             ("cursor-size", tokens.cursor.size.to_string()),
-            (
-                "gtk-theme",
-                if is_dark(paths) {
-                    "adw-gtk3-dark".to_string()
-                } else {
-                    "adw-gtk3".to_string()
-                },
-            ),
+            ("gtk-theme", gtk_theme.to_string()),
             (
                 "color-scheme",
                 if is_dark(paths) {
@@ -441,6 +437,8 @@ fn apply_gtk(
         report.changed(path);
     }
 
+    apply_qt(paths, tokens, report, options)?;
+
     if runner.which("flatpak").is_some() && !options.dry_run {
         for fs in [
             "xdg-config/gtk-3.0:ro",
@@ -453,6 +451,98 @@ fn apply_gtk(
         }
     }
     Ok(())
+}
+
+fn gtk_theme_name(dark: bool) -> &'static str {
+    let preferred = if dark { "adw-gtk3-dark" } else { "adw-gtk3" };
+    if std::path::Path::new("/usr/share/themes")
+        .join(preferred)
+        .is_dir()
+    {
+        preferred
+    } else {
+        "Adwaita"
+    }
+}
+
+fn apply_qt(
+    paths: &Paths,
+    tokens: &Tokens,
+    report: &mut ApplyReport,
+    options: &ApplyOptions,
+) -> Result<()> {
+    let dark = is_dark(paths);
+    let scheme = if dark {
+        "CosmicDark.conf"
+    } else {
+        "CosmicLight.conf"
+    };
+    let icon = if dark { "breeze-dark" } else { "breeze" };
+    for dir in [
+        paths.config_home.join("qt5ct"),
+        paths.config_home.join("qt6ct"),
+    ] {
+        let file = dir.join(format!(
+            "{}.conf",
+            dir.file_name()
+                .and_then(|name| name.to_str())
+                .unwrap_or("qt")
+        ));
+        if !file.is_file() {
+            continue;
+        }
+        let existing = std::fs::read_to_string(&file)?;
+        let colors = dir.join("colors").join(scheme);
+        let mut updated = set_ini_value(
+            &existing,
+            "Appearance",
+            "color_scheme_path",
+            &colors.to_string_lossy(),
+        );
+        updated = set_ini_value(&updated, "Appearance", "icon_theme", icon);
+        updated = set_ini_value(&updated, "Appearance", "custom_palette", "true");
+        if options.dry_run {
+            report.changed(file.display().to_string());
+        } else if write_if_changed(&file, updated)? {
+            report.changed(file.display().to_string());
+        }
+    }
+    let _ = tokens;
+    Ok(())
+}
+
+fn set_ini_value(text: &str, section: &str, key: &str, value: &str) -> String {
+    let header = format!("[{section}]");
+    let mut lines: Vec<String> = text.lines().map(ToOwned::to_owned).collect();
+    let mut section_index = None;
+    for (index, line) in lines.iter().enumerate() {
+        if line.trim() == header {
+            section_index = Some(index);
+            break;
+        }
+    }
+    let Some(start) = section_index else {
+        if !lines.is_empty() && !lines.last().is_some_and(|line| line.trim().is_empty()) {
+            lines.push(String::new());
+        }
+        lines.push(header);
+        lines.push(format!("{key}={value}"));
+        return lines.join("\n") + "\n";
+    };
+
+    let end = lines[start + 1..]
+        .iter()
+        .position(|line| line.trim_start().starts_with('['))
+        .map(|offset| start + 1 + offset)
+        .unwrap_or(lines.len());
+    for line in &mut lines[start + 1..end] {
+        if line.trim_start().starts_with(&format!("{key}=")) {
+            *line = format!("{key}={value}");
+            return lines.join("\n") + "\n";
+        }
+    }
+    lines.insert(start + 1, format!("{key}={value}"));
+    lines.join("\n") + "\n"
 }
 
 fn apply_icons(
@@ -539,25 +629,9 @@ fn apply_cursor(
     options: &ApplyOptions,
 ) -> Result<()> {
     let theme = &tokens.cursor.theme;
-    let source = paths.icons().join(theme);
-    let fallback = if source.is_dir() {
-        source
-    } else {
-        paths.home.join(".icons").join(theme)
-    };
-    let xcursor_root = paths.home.join(".icons");
-    let link = xcursor_root.join(theme);
-    if !options.dry_run && fallback.is_dir() && !link.exists() {
-        std::fs::create_dir_all(&xcursor_root)?;
-        let _ = std::os::unix::fs::symlink(&fallback, &link);
-    }
-    let default_dir = xcursor_root.join("default");
-    if !options.dry_run {
-        std::fs::create_dir_all(&default_dir)?;
-        write_if_changed(
-            &default_dir.join("index.theme"),
-            format!("[Icon Theme]\nInherits={theme}\n"),
-        )?;
+    match crate::cursor::sync(paths, theme, options.dry_run) {
+        Ok(_) => {}
+        Err(err) => report.warn(format!("cursor sync: {err:#}")),
     }
     let env = format!(
         "QT_QPA_PLATFORMTHEME=qt5ct\nXCURSOR_THEME={theme}\nXCURSOR_SIZE={}\nXCURSOR_PATH={}/.icons:{}/icons:/usr/share/icons:/usr/share/pixmaps\nINTEL_DEBUG=noccs\n",
@@ -578,7 +652,7 @@ fn apply_cursor(
             &[
                 "override",
                 "--user",
-                &format!("--filesystem={}:ro", xcursor_root.display()),
+                &format!("--filesystem={}:ro", paths.home.join(".icons").display()),
                 &format!("--env=XCURSOR_THEME={theme}"),
                 &format!("--env=XCURSOR_SIZE={}", tokens.cursor.size),
                 &format!(
@@ -675,6 +749,22 @@ pub fn is_dark(paths: &Paths) -> bool {
 
 pub fn revert(paths: &Paths) -> Result<crate::backup::BackupManifest> {
     backup::restore_latest(paths)
+}
+
+/// Recompute only the panel/dock layout after optional applets change.
+pub fn refresh_panel(paths: &Paths, tokens: &Tokens, dry_run: bool) -> Result<ApplyReport> {
+    let mut report = ApplyReport::default();
+    apply_panel(
+        paths,
+        tokens,
+        &mut report,
+        &ApplyOptions {
+            dry_run,
+            skip_backup: true,
+            restart_panel: false,
+        },
+    )?;
+    Ok(report)
 }
 
 pub fn sync(
@@ -820,6 +910,37 @@ mod tests {
                 .join("com.system76.CosmicPanel.Panel/v1/plugins_wings")
                 .exists()
         );
+    }
+
+    #[test]
+    fn set_ini_value_updates_without_losing_other_keys() {
+        let input = "[Appearance]\nicon_theme=old\ncustom_palette=false\n\n[Other]\nx=1\n";
+        let output = set_ini_value(input, "Appearance", "icon_theme", "breeze-dark");
+        assert!(output.contains("icon_theme=breeze-dark"));
+        assert!(output.contains("custom_palette=false"));
+        assert!(output.contains("[Other]"));
+    }
+
+    #[test]
+    fn qt_theme_paths_are_updated_when_files_exist() {
+        let (_tmp, paths, repo) = setup();
+        let qt = paths.config_home.join("qt5ct");
+        std::fs::create_dir_all(qt.join("colors")).unwrap();
+        std::fs::write(qt.join("qt5ct.conf"), "[Appearance]\nicon_theme=old\n").unwrap();
+        let compat = Compat::detect(&paths, &FakeRunner::new());
+        apply(
+            &paths,
+            &compat,
+            &Tokens::default(),
+            &repo,
+            &FakeRunner::new(),
+            &ApplyOptions::default(),
+        )
+        .unwrap();
+        let text = std::fs::read_to_string(qt.join("qt5ct.conf")).unwrap();
+        assert!(text.contains("icon_theme=breeze-dark"));
+        assert!(text.contains("custom_palette=true"));
+        assert!(text.contains("CosmicDark.conf"));
     }
 
     #[test]

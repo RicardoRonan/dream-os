@@ -35,6 +35,8 @@ dream install all                # all user-space phases (theme … icons)
 dream install identity --dry-run
 dream install active-window      # optional upstream applet, built on demand
 dream services install           # user systemd services
+dream bt-autosuspend enable      # needs root; AX201 USB autosuspend rule
+dream fix-login                  # needs root; restore display-manager alias
 dream patches status             # local patch binaries vs installed commits
 dream patches apply panel-invisible-handle
 dream mouse                      # relay side buttons

@@ -89,11 +89,12 @@ pub fn install(
     dry_run: bool,
 ) -> Result<InstallReport> {
     let mut report = InstallReport::default();
+    let tokens = &tokens.clone().with_font_fallback(runner);
     match phase {
         Phase::Theme => theme(paths, compat, tokens, repo, runner, dry_run, &mut report)?,
         Phase::Identity => identity(paths, tokens, repo, runner, dry_run, &mut report)?,
         Phase::Desktop => desktop(paths, compat, tokens, repo, runner, dry_run, &mut report)?,
-        Phase::Features => features(paths, repo, runner, dry_run, &mut report)?,
+        Phase::Features => features(paths, tokens, repo, runner, dry_run, &mut report)?,
         Phase::CrossApp => crossapp(paths, compat, tokens, repo, runner, dry_run, &mut report)?,
         Phase::HotCorners => hotcorners(paths, repo, runner, dry_run, &mut report)?,
         Phase::Shortcuts => shortcuts_phase(paths, dry_run, &mut report)?,
@@ -106,7 +107,7 @@ pub fn install(
             theme(paths, compat, tokens, repo, runner, dry_run, &mut report)?;
             identity(paths, tokens, repo, runner, dry_run, &mut report)?;
             desktop(paths, compat, tokens, repo, runner, dry_run, &mut report)?;
-            features(paths, repo, runner, dry_run, &mut report)?;
+            features(paths, tokens, repo, runner, dry_run, &mut report)?;
             crossapp(paths, compat, tokens, repo, runner, dry_run, &mut report)?;
             hotcorners(paths, repo, runner, dry_run, &mut report)?;
             shortcuts_phase(paths, dry_run, &mut report)?;
@@ -411,6 +412,7 @@ fn identity(
         report.changed(state.display().to_string());
     }
 
+    ensure_cursor(paths, tokens, runner, dry_run, report)?;
     cursor(paths, tokens, dry_run, report)?;
     icons(paths, tokens, repo, runner, dry_run, report)?;
     fonts(paths, repo, runner, dry_run, report)?;
@@ -439,8 +441,8 @@ fn write_background(
     let same = dir.join("same-on-all");
     if dry_run {
         report.changed(same.display().to_string());
-    } else {
-        write_if_changed(&same, "true\n")?;
+    } else if write_if_changed(&same, "true\n")? {
+        report.changed(same.display().to_string());
     }
     let list = dir.join("backgrounds");
     if !list.exists() {
@@ -452,20 +454,66 @@ fn write_background(
     Ok(())
 }
 
+fn ensure_cursor(
+    paths: &Paths,
+    tokens: &Tokens,
+    runner: &dyn Runner,
+    dry_run: bool,
+    report: &mut InstallReport,
+) -> Result<()> {
+    let theme = &tokens.cursor.theme;
+    if paths.icons().join(theme).is_dir()
+        || paths.home.join(".icons").join(theme).is_dir()
+        || Path::new("/usr/share/icons").join(theme).is_dir()
+    {
+        return Ok(());
+    }
+    if dry_run {
+        report.changed(format!("download cursor theme {theme}"));
+        return Ok(());
+    }
+    if runner.which("curl").is_none() || runner.which("tar").is_none() {
+        report.warn(format!("cursor theme {theme} missing; install it manually"));
+        return Ok(());
+    }
+    let work = paths.cache_home.join("dream-os/vimix");
+    std::fs::create_dir_all(&work)?;
+    let archive = work.join("vimix.tar.gz");
+    let _ = runner.run(
+        "curl",
+        &[
+            "-fsSL",
+            "-o",
+            archive.to_string_lossy().as_ref(),
+            "https://github.com/vinceliuice/Vimix-cursors/archive/refs/heads/master.tar.gz",
+        ],
+    );
+    if !archive.is_file() {
+        report.warn("could not download Vimix cursors");
+        return Ok(());
+    }
+    let _ = runner.run(
+        "tar",
+        &[
+            "xf",
+            archive.to_string_lossy().as_ref(),
+            "-C",
+            work.to_string_lossy().as_ref(),
+        ],
+    );
+    let src = work.join("Vimix-cursors-master");
+    if src.join("install.sh").is_file() {
+        let _ = runner.run("bash", &[src.join("install.sh").to_string_lossy().as_ref()]);
+    }
+    Ok(())
+}
+
 fn cursor(paths: &Paths, tokens: &Tokens, dry_run: bool, report: &mut InstallReport) -> Result<()> {
     let theme = &tokens.cursor.theme;
-    let source = paths.icons().join(theme);
-    let fallback = paths.home.join(".icons").join(theme);
-    let link = paths.home.join(".icons").join(theme);
-    if !dry_run && !link.exists() {
-        if source.is_dir() {
-            std::fs::create_dir_all(link.parent().unwrap())?;
-            let _ = std::os::unix::fs::symlink(&source, &link);
-        } else if fallback.is_dir() {
-            // Already where Xcursor looks.
-        }
+    match crate::cursor::sync(paths, theme, dry_run) {
+        Ok(_) => {}
+        Err(err) => report.warn(format!("cursor sync: {err:#}")),
     }
-    let default = paths.home.join(".icons/default");
     let env = paths.environment_d().join("dream-os.conf");
     let env_body = format!(
         "QT_QPA_PLATFORMTHEME=qt5ct\nXCURSOR_THEME={theme}\nXCURSOR_SIZE={}\nXCURSOR_PATH={}/.icons:{}/icons:/usr/share/icons:/usr/share/pixmaps\nINTEL_DEBUG=noccs\n",
@@ -474,16 +522,8 @@ fn cursor(paths: &Paths, tokens: &Tokens, dry_run: bool, report: &mut InstallRep
         paths.data_home.display()
     );
     if dry_run {
-        report.changed(default.display().to_string());
         report.changed(env.display().to_string());
-    } else {
-        std::fs::create_dir_all(&default)?;
-        write_if_changed(
-            &default.join("index.theme"),
-            format!("[Icon Theme]\nInherits={theme}\n"),
-        )?;
-        write_if_changed(&env, env_body)?;
-        report.changed(default.join("index.theme").display().to_string());
+    } else if write_if_changed(&env, env_body)? {
         report.changed(env.display().to_string());
     }
     Ok(())
@@ -614,6 +654,7 @@ fn icons(
 
 fn features(
     paths: &Paths,
+    tokens: &Tokens,
     repo: &Path,
     runner: &dyn Runner,
     dry_run: bool,
@@ -667,6 +708,11 @@ fn features(
             let _ = runner.run("pkill", &["-x", "cosmic-notifications"]);
         }
     }
+    // The optional applets were just installed; recompute the panel so they
+    // appear on the first run, not only after a second install.
+    let panel = appearance::refresh_panel(paths, tokens, dry_run)?;
+    report.changed.extend(panel.changed);
+    report.warnings.extend(panel.warnings);
     Ok(())
 }
 
@@ -691,7 +737,9 @@ fn logo_menu(paths: &Paths, repo: &Path, dry_run: bool, report: &mut InstallRepo
             let body = format!(
                 "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\" viewBox=\"0 0 64 64\">\n  <defs><clipPath id=\"avatar\"><circle cx=\"32\" cy=\"32\" r=\"32\"/></clipPath></defs>\n  <image clip-path=\"url(#avatar)\" x=\"0\" y=\"0\" width=\"64\" height=\"64\" preserveAspectRatio=\"xMidYMid slice\" href=\"data:image/png;base64,{data}\"/>\n</svg>\n"
             );
-            write_if_changed(&svg, body)?;
+            if write_if_changed(&svg, body)? {
+                report.changed(svg.display().to_string());
+            }
         }
         svg
     } else {
@@ -701,6 +749,7 @@ fn logo_menu(paths: &Paths, repo: &Path, dry_run: bool, report: &mut InstallRepo
                 repo.join("assets/icons/DreamOS/scalable/actions/dream-os-menu-symbolic.svg");
             if source.is_file() {
                 std::fs::copy(source, &fallback)?;
+                report.changed(fallback.display().to_string());
             }
         }
         fallback

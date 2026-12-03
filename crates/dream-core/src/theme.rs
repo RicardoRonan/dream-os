@@ -168,6 +168,23 @@ impl Tokens {
         Ok(())
     }
 
+    /// Pick the bundled Inter/JetBrains fallback when SF Pro/SF Mono are not
+    /// installed. This is the Rust equivalent of the old fc-list probe.
+    pub fn with_font_fallback(mut self, runner: &dyn Runner) -> Self {
+        if let Ok(output) = runner.run("fc-list", &[]) {
+            if output.ok() {
+                let list = output.stdout.to_lowercase();
+                if !list.contains("sf pro text") && list.contains("inter") {
+                    self.fonts.ui_family = "Inter".to_string();
+                }
+                if !list.contains("sf mono") && list.contains("jetbrainsmono nerd") {
+                    self.fonts.mono_family = "JetBrainsMono Nerd Font".to_string();
+                }
+            }
+        }
+        self
+    }
+
     pub fn dock_handle(&self, paths: &Paths) -> u32 {
         if paths.bin().join("cosmic-panel").is_file() {
             self.dock.handle_patched
@@ -317,6 +334,21 @@ mod tests {
         let parsed: Tokens = toml::from_str(&text).unwrap();
         assert_eq!(parsed.radius.m, 12);
         assert_eq!(parsed.fonts.ui_family, "SF Pro Text");
+    }
+
+    #[test]
+    fn font_fallback_prefers_bundled_inter() {
+        use crate::process::{FakeRunner, Output};
+        let runner = FakeRunner::new()
+            .with_binary("fc-list", "/usr/bin/fc-list")
+            .with(
+                "fc-list",
+                &[],
+                Output::success("Inter:style=Regular\nJetBrainsMono Nerd Font:style=Regular\n"),
+            );
+        let tokens = Tokens::default().with_font_fallback(&runner);
+        assert_eq!(tokens.fonts.ui_family, "Inter");
+        assert_eq!(tokens.fonts.mono_family, "JetBrainsMono Nerd Font");
     }
 
     #[test]

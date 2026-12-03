@@ -244,20 +244,46 @@ fn set_theme(
 
 pub fn render_userchrome(destination: &Path) -> String {
     let actions = destination.join("scalable/actions");
+    let dark = [
+        actions.join("window-minimize-symbolic.svg"),
+        actions.join("window-maximize-symbolic.svg"),
+        actions.join("window-restore-symbolic.svg"),
+        actions.join("window-close-symbolic.svg"),
+        actions.join("window-close-hover.svg"),
+    ];
+    let light = [
+        actions.join("window-minimize-symbolic-light.svg"),
+        actions.join("window-maximize-symbolic-light.svg"),
+        actions.join("window-restore-symbolic-light.svg"),
+        actions.join("window-close-symbolic-light.svg"),
+        actions.join("window-close-hover-light.svg"),
+    ];
     format!(
         "/* Dream OS: thin window controls and red close on hover. */\n\
          @namespace url(http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul);\n\n\
          .titlebar-button > .toolbarbutton-icon {{ background-size: 16px 16px !important; background-position: center center !important; background-repeat: no-repeat !important; }}\n\
-         .titlebar-min > .toolbarbutton-icon {{ background-image: url(\"file://{}\") !important; }}\n\
-         .titlebar-max > .toolbarbutton-icon {{ background-image: url(\"file://{}\") !important; }}\n\
-         .titlebar-restore > .toolbarbutton-icon {{ background-image: url(\"file://{}\") !important; }}\n\
-         .titlebar-close > .toolbarbutton-icon {{ background-image: url(\"file://{}\") !important; }}\n\
-         .titlebar-close:hover > .toolbarbutton-icon {{ background-image: url(\"file://{}\") !important; }}\n",
-        actions.join("window-minimize-symbolic.svg").display(),
-        actions.join("window-maximize-symbolic.svg").display(),
-        actions.join("window-restore-symbolic.svg").display(),
-        actions.join("window-close-symbolic.svg").display(),
-        actions.join("window-close-hover.svg").display(),
+         .titlebar-min > .toolbarbutton-icon {{ background-image: url(\"file://{}\" ) !important; }}\n\
+         .titlebar-max > .toolbarbutton-icon {{ background-image: url(\"file://{}\" ) !important; }}\n\
+         .titlebar-restore > .toolbarbutton-icon {{ background-image: url(\"file://{}\" ) !important; }}\n\
+         .titlebar-close > .toolbarbutton-icon {{ background-image: url(\"file://{}\" ) !important; }}\n\
+         .titlebar-close:hover > .toolbarbutton-icon {{ background-image: url(\"file://{}\" ) !important; }}\n\
+         @media (prefers-color-scheme: light) {{\n\
+           .titlebar-min > .toolbarbutton-icon {{ background-image: url(\"file://{}\" ) !important; }}\n\
+           .titlebar-max > .toolbarbutton-icon {{ background-image: url(\"file://{}\" ) !important; }}\n\
+           .titlebar-restore > .toolbarbutton-icon {{ background-image: url(\"file://{}\" ) !important; }}\n\
+           .titlebar-close > .toolbarbutton-icon {{ background-image: url(\"file://{}\" ) !important; }}\n\
+           .titlebar-close:hover > .toolbarbutton-icon {{ background-image: url(\"file://{}\" ) !important; }}\n\
+         }}\n",
+        dark[0].display(),
+        dark[1].display(),
+        dark[2].display(),
+        dark[3].display(),
+        dark[4].display(),
+        light[0].display(),
+        light[1].display(),
+        light[2].display(),
+        light[3].display(),
+        light[4].display(),
     )
 }
 

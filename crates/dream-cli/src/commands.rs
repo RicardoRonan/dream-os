@@ -27,7 +27,9 @@ impl Context_ {
     }
 
     pub fn tokens(&self) -> Tokens {
-        Tokens::load(&self.paths).unwrap_or_default()
+        Tokens::load(&self.paths)
+            .unwrap_or_default()
+            .with_font_fallback(&self.runner)
     }
 }
 
