@@ -15,7 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - WhiteSur icon theme via `scripts/install-whitesur.sh`, with
   `configs/icons/cosmic-app-map.tsv` mapping COSMIC app IDs to squircle icons.
   The cursor stays Vimix.
-- **Rice flavour** scaffold (`rice/`) — niri + DankMaterialShell (+ Matugen), running
+- **Rice flavour** scaffold (`rice/`): niri + DankMaterialShell (+ Matugen), running
   alongside COSMIC with Dank Greeter. See `rice/`.
 - Distro-detection library for the installer (`install/lib/distro.sh`) covering
   apt, dnf, pacman and zypper.
@@ -43,8 +43,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   installs it for the next login; `just compositor-corners-off` removes it.
 - **Subtle panel open animations**: patched launcher and App Library binaries add
   a 200ms ease-out fade and upward slide. The launcher keeps its 140ms Alt+Tab
-  settle. Install both with `just panel-open-animation`; see
-  `docs/animations.md`.
+  settle. Dismiss stays immediate: layer-shell unmap cannot fade without
+  holding keyboard and pointer input. Install both with
+  `just panel-open-animation`; see `docs/animations.md`.
 - **Uniform window controls**: `just window-controls` installs a derived
   `DreamOS-Monochrome` theme with 16×16, 1.5px stroked `− □ ×` glyphs, matching
   GTK and Firefox overrides, a `view-restore-symbolic` alias, a red close
@@ -52,6 +53,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   controls. `just window-controls-revert` restores the previous values.
 
 ### Changed
+- Documented launcher and App Library close as immediate. A 200ms fade-out
+  would have to delay `destroy_layer_surface`, which keeps the launcher's
+  exclusive keyboard grab and the App Library's fullscreen click target.
+  Rollback is unchanged: `just panel-open-animation-off` removes only the
+  local binaries and markers.
+- Recorded the reduced-motion check. The portal `reduced-motion` key is
+  missing, COSMIC Accessibility has no motion switch, and the patched
+  binaries do not read GNOME `enable-animations`. No new setting was added.
 - `Print` and `Super+Shift+S` now launch CosmicShot instead of the stock
   screenshot action. CosmicShot captures through `cosmic-screenshot`, then opens
   an editor for arrows, circles, highlighter, text, blur, and crop. Install or
@@ -131,32 +140,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.1.0] - 2026-10-12
 
 ### Added
-- **Theme core** — pure-grayscale base with a single user-swappable accent:
+- **Theme core**: pure-grayscale base with a single user-swappable accent:
   - Obsidian (dark, `#000000`) and Titan (light, `#FFFFFF`), tuned independently.
   - Default accent Signal blue `#4C8DFF`; curated accent palette + custom picker.
   - Muted functional semantics; accent-coloured 2px focus ring.
   - Standard density; corner radius standardised to 16 across all tiers.
-- **macOS-like layout** — thin top menu bar + centred translucent dock.
+- **macOS-like layout**: thin top menu bar + centred translucent dock.
   - Bar: Logo Menu · Workspaces · Clipboard · [centred clock] · WiFi · Bluetooth ·
     quick-settings · battery · notifications.
   - Dock: auto-hide, centred, 0.5 opacity, 16px radius.
-- **Identity** — Papirus icons with grey folders; Vimix cursors; procedural
+- **Identity**: Papirus icons with grey folders; Vimix cursors; procedural
   hairline-grid wallpapers (dark + light); SF Pro Text UI font.
-- **Features** — Logo Menu (hamburger icon) with launcher + power actions; clipboard
+- **Features**: Logo Menu (hamburger icon) with launcher + power actions; clipboard
   history (Super+V); hot corners (waycorner); 3-finger gestures (libinput-gestures);
   utility applets (caffeine, privacy, sysinfo, pomodoro).
-- **Session persistence** — systemd timer snapshots running apps; autostart restores
+- **Session persistence**: systemd timer snapshots running apps; autostart restores
   them at login (`~/.config/dream-os/session-apps`).
-- **Shortcuts** — Super+L locks; full window-arrangement set (Super+arrows, Shift+arrows,
+- **Shortcuts**: Super+L locks; full window-arrangement set (Super+arrows, Shift+arrows,
   M/G/Y/X, workspaces 1-9).
-- **Cross-app sync** — GTK font/cursor/icon settings; Qt platform theme; COSMIC
+- **Cross-app sync**: GTK font/cursor/icon settings; Qt platform theme; COSMIC
   auto-exports GTK/Qt colours.
-- **Icon overrides** — DreamOS theme (inherits Papirus) with clearer lock/log-out/
+- **Icon overrides**: DreamOS theme (inherits Papirus) with clearer lock/log-out/
   suspend/reboot/shutdown and bold window-control glyphs.
-- **Greeter patch** (`patches/cosmic-greeter-center-login.patch`) — centres the login
+- **Greeter patch** (`patches/cosmic-greeter-center-login.patch`): centres the login
   block on the greeter **and** the lock screen (Pop/apt source build).
-- **Docs** — `docs/` design, features, fonts, perf, greeter.
-- **Tooling** — `justfile`, `bootstrap.sh`, `scripts/doctor.sh`,
+- **Docs**: `docs/` design, features, fonts, perf, greeter.
+- **Tooling**: `justfile`, `bootstrap.sh`, `scripts/doctor.sh`,
   `scripts/greeter-center.sh` (build/install/rollback).
 
 ### Changed
