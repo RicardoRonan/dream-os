@@ -49,6 +49,7 @@ See [`rice/README.md`](rice/README.md) for the rice.
 | Phase | Script | Contents |
 |-------|--------|----------|
 | 00 system | `install/00-system-apt.sh` | Papirus icons + grey folders, Vimix cursors, libinput-gestures, kdeconnect, ydotool |
+| Rust | `dream install <phase>` | Same phases, backed by the `dream` control plane (see `docs/rust.md`) |
 | 01 theme | `install/01-theme.sh` | Obsidian/Titan seeds + `.ron` import, density |
 | 02 identity | `install/02-identity.sh` | PNG wallpapers + blurred login backdrop, cursors, icons, bundled fonts |
 | 03 desktop | `install/03-desktop.sh` | full-width top bar, clock right, 48px dock |
@@ -64,6 +65,29 @@ The live app-name item is the optional **Active Window** applet:
 `just active-window` builds it from source and re-applies the panel. It needs
 Rust and the COSMIC build headers; the install script prints the apt line if
 they are missing.
+
+## Rust control plane
+
+The new `dream` binary is the Rust replacement for the shell/Python tools. It
+is user-space only, backs up before mutating, and refuses to apply an
+incompatible COSMIC patch:
+
+```bash
+cargo build --release --workspace
+cargo install --path crates/dream-cli --root "$HOME/.local" --locked
+dream compat                  # COSMIC version + commit per component
+dream doctor                  # read-only health report
+dream install all             # theme through icons, no legacy scripts
+dream appearance apply        # theme, panel, dock, GTK/Qt, icons, cursor
+dream services install        # mouse, DS4, Bluetooth, dock, HDMI, sync timers
+```
+
+`dream --home <dir>` roots every path and child command at a staging home, and
+`--dry-run` prints changes without writing. See [`docs/rust.md`](docs/rust.md).
+
+> **COSMIC 1.12 note:** the optional patch scripts under `scripts/` are still
+> pinned to 1.11.0. Use `dream patches status` and rebase before running them;
+> the Rust patch registry resolves the installed commit and fails closed.
 
 ## Usage
 
@@ -206,6 +230,9 @@ just migrate-step 3   # run only step 3 (desktop / panel + dock)
 
 ```
 bootstrap.sh         entrypoint
+Cargo.toml           Rust workspace (dream-core, dream-cli, dream-services)
+crates/              Rust control plane and services
+patches/registry.toml version-aware patch registry
 justfile             install / theme / migrate / macos / rice / uninstall / doctor / system
 install/             phased installers + lib/
 configs/cosmic/      Dream OS .ron theme exports (source of truth)
@@ -214,7 +241,7 @@ scripts/             appearance, icon map, gtk radius, doctor, greeter
 assets/              wallpapers, icons, bundled fonts (Inter)
 rice/                niri + DankMaterialShell flavour
 screenshots/         README gallery
-docs/                design, features, fonts, perf, greeter, animations
+docs/                design, features, fonts, perf, greeter, animations, rust
 patches/             cosmic-greeter, launcher, and App Library patches (Pop)
 CHANGELOG.md
 ```

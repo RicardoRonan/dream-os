@@ -8,6 +8,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Rust control plane (`dream`)**: a new workspace (`dream-core`, `dream-cli`,
+  `dream-services`) replaces the custom Bash/Python logic with typed config
+  rendering, atomic writes, manifest backups/reverts, dynamic COSMIC version
+  discovery, RON preservation, and a temporary-home test suite. Services now
+  include the mouse relay, DS4 tray, SBC-XQ watcher, dock aliases, session
+  persistence, MPRIS media keys, and HDMI resume.
+- **Version-aware patch registry** (`patches/registry.toml`): resolves the
+  installed COSMIC commit, stages builds atomically, and fails before replacing
+  a running binary when a patch does not apply. The old scripts remain as a
+  fallback while the patch set is rebased.
+- **Rust install phases**: `dream install theme|identity|desktop|features|
+  crossapp|hotcorners|shortcuts|session|icons|all`, with `--dry-run` and a
+  generated install manifest for `dream uninstall`.
+- **`docs/rust.md`** and CI (fmt, clippy, tests, release build).
+
+### Changed
+- The Rust appearance path merges unknown panel applets and user shortcuts
+  instead of replacing the whole list, and discovers COSMIC config/profiles by
+  version instead of hardcoding `v1`/`v2`.
+- The DS4 tray is now a pure-Rust StatusNotifierItem using `ksni`/`zbus`; it
+  removes the GTK3, PyGObject, AppIndicator, and GSettings schema dependencies.
+- The mouse relay is a pure-Rust `evdev` service; `python3-evdev` is no longer
+  required by the Dream OS services.
+- `dream services install` manages the mouse, DS4, SBC-XQ, dock, HDMI, and
+  appearance/GTK sync units.
+
+### Added
 - **macOS-structure profile**: `scripts/appearance.sh` applies one set of
   geometry, type, icon and cursor values to COSMIC, CosmicTk, the panel, the
   dock, GTK 3/4, Flatpak and gsettings. Apply with `just macos`, revert with

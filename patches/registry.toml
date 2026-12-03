@@ -1,0 +1,58 @@
+# Dream OS COSMIC patch registry.
+#
+# The tool resolves the *installed* commit from the package version, so a
+# package update fails closed instead of silently building an older component.
+# Rebase the patch and update `tested` when a new COSMIC epoch lands.
+
+[[patch]]
+name = "panel-invisible-handle"
+component = "cosmic-panel"
+package = "cosmic-panel"
+repository = "https://github.com/pop-os/cosmic-panel"
+patch = "patches/cosmic-panel-invisible-handle.patch"
+binary = "cosmic-panel"
+args = ["-p", "cosmic-panel-bin"]
+tested = "1.11.0"
+
+[[patch]]
+name = "compositor-corner-grab"
+component = "cosmic-comp"
+package = "cosmic-comp"
+repository = "https://github.com/pop-os/cosmic-comp"
+patch = "patches/cosmic-comp-corner-grab.patch"
+binary = "cosmic-comp"
+args = ["-p", "cosmic-comp"]
+tested = "1.11.0"
+
+[[patch]]
+name = "launcher-alt-tab-animation"
+component = "cosmic-launcher"
+package = "cosmic-launcher"
+repository = "https://github.com/pop-os/cosmic-launcher"
+patch = "patches/cosmic-launcher-alt-tab-animation.patch"
+binary = "cosmic-launcher"
+args = ["--locked", "-p", "cosmic-launcher"]
+tested = "1.11.0"
+unidiff_zero = true
+
+[[patch]]
+name = "app-library-open-animation"
+component = "cosmic-app-library"
+package = "cosmic-app-library"
+repository = "https://github.com/pop-os/cosmic-app-library"
+patch = "patches/cosmic-app-library-open-animation.patch"
+binary = "cosmic-app-library"
+args = ["--locked", "-p", "cosmic-app-library"]
+tested = "1.11.0"
+unidiff_zero = true
+
+[[patch]]
+name = "greeter-center-login"
+component = "cosmic-greeter"
+package = "cosmic-greeter"
+repository = "https://github.com/pop-os/cosmic-greeter"
+patch = "patches/cosmic-greeter-center-login.patch"
+binary = "cosmic-greeter"
+args = ["--locked"]
+tested = "1.10.0"
+system = true

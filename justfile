@@ -1,5 +1,49 @@
 set shell := ["bash", "-uc"]
 
+# Rust control plane (new path; legacy shell recipes remain below during migration)
+dream := "cargo run --quiet -p dream-cli --"
+
+# Build the Rust workspace
+build:
+    cargo build --release --workspace
+
+# Install the dream binary into ~/.local/bin
+install-binary:
+    cargo install --path crates/dream-cli --root "$HOME/.local" --locked
+
+# Verify with the Rust control plane
+doctor-rust:
+    {{dream}} --repo . doctor
+
+# Apply an install phase with the Rust control plane
+install-rust phase="all":
+    {{dream}} --repo . install {{phase}}
+
+# Build/install the optional Active Window applet with the Rust control plane
+active-window-rust:
+    {{dream}} --repo . install active-window
+
+# Apply or inspect the Rust appearance profile
+appearance-rust action="apply":
+    {{dream}} --repo . appearance {{action}}
+
+# Install or remove the Rust user services
+services-rust action="status":
+    {{dream}} --repo . services {{action}}
+
+# Show COSMIC compatibility and the installed patch commit matches
+compat:
+    {{dream}} --repo . compat
+
+patches:
+    {{dream}} --repo . patches status
+
+# Run the full Rust test suite
+test-rust:
+    cargo test --workspace
+    cargo clippy --workspace --all-targets -- -D warnings
+    cargo fmt --all -- --check
+
 # Run every user-space phase
 install:
     bash install/01-theme.sh

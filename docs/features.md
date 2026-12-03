@@ -35,10 +35,11 @@ instead of claiming the service started.
 
 ## Mouse back/forward buttons
 
-`scripts/mouse-buttons.sh` installs `dream-os-mouse-buttons.service`. It relays
-the Lenovo Gaming Mouse through a virtual device. Side buttons pass through
-unchanged by default, so Firefox and Chrome each perform one native Back or
-Forward instead of also receiving an injected `Alt+Left` or `Alt+Right`.
+`dream services install` installs `dream-os-mouse.service`, the Rust
+replacement for `scripts/mouse-buttons.sh`. It relays the Lenovo Gaming Mouse
+through a virtual device. Side buttons pass through unchanged by default, so
+Firefox and Chrome each perform one native Back or Forward instead of also
+receiving an injected `Alt+Left` or `Alt+Right`.
 
 For an app that ignores native mouse Back/Forward, set
 `DREAM_OS_MOUSE_INJECT_CHORDS=1` in the unit's `Environment=` line and restart
@@ -60,10 +61,11 @@ Log out and back in. The service starts automatically. Check it with:
 journalctl --user -u dream-os-mouse-buttons -f
 ```
 
-`python3-evdev` is required. If virtual device creation fails, the service logs
-a warning and leaves the native buttons active rather than disabling the mouse.
-If your mouse reports a different name, set `DREAM_OS_MOUSE_NAME` in the unit's
-`Environment=` line, or edit the default in `scripts/mouse-buttons.py`.
+The Rust service uses `evdev` directly; `python3-evdev` is no longer required.
+If virtual device creation fails, the service logs a warning and leaves the
+native buttons active rather than disabling the mouse. If your mouse reports a
+different name, set `DREAM_OS_MOUSE_NAME` in the unit's `Environment=` line, or
+run `dream mouse` with that variable set.
 
 ## Cursor consistency
 

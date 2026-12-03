@@ -13,8 +13,20 @@ BAK="/usr/bin/cosmic-greeter.dream-os.bak"
 
 cmd="${1:-}"
 
+check_version() {
+  command -v dpkg-query >/dev/null 2>&1 || return 0
+  local installed
+  installed="$(dpkg-query -W -f='${Version}' cosmic-greeter 2>/dev/null || true)"
+  case "$installed" in
+    *"$COMMIT"*) ;;
+    "") ;;
+    *) echo "error: cosmic-greeter is $installed; this patch is pinned to $COMMIT. Rebase patches/cosmic-greeter-center-login.patch first." >&2; exit 1 ;;
+  esac
+}
+
 case "$cmd" in
   build)
+    check_version
     export PATH="$HOME/.cargo/bin:$PATH"
     command -v cargo >/dev/null 2>&1 || { echo "Install rustup first (see docs/greeter.md)"; exit 1; }
     mkdir -p "$(dirname "$BUILD")"

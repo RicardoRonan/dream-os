@@ -1,0 +1,138 @@
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+fn repo() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()
+        .unwrap()
+}
+
+fn run(home: &Path, args: &[&str]) -> std::process::Output {
+    Command::new(env!("CARGO_BIN_EXE_dream"))
+        .arg("--home")
+        .arg(home)
+        .arg("--repo")
+        .arg(repo())
+        .args(args)
+        .env("PATH", "/usr/bin:/bin")
+        .output()
+        .unwrap()
+}
+
+fn stdout(output: &std::process::Output) -> String {
+    String::from_utf8_lossy(&output.stdout).into_owned()
+}
+
+fn stderr(output: &std::process::Output) -> String {
+    String::from_utf8_lossy(&output.stderr).into_owned()
+}
+
+#[test]
+fn help_lists_the_control_plane() {
+    let output = Command::new(env!("CARGO_BIN_EXE_dream"))
+        .arg("--help")
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    let text = stdout(&output);
+    assert!(text.contains("doctor"));
+    assert!(text.contains("appearance"));
+    assert!(text.contains("patches"));
+}
+
+#[test]
+fn compat_detects_cosmic_without_writing() {
+    let home = tempfile::tempdir().unwrap();
+    let output = run(home.path(), &["compat"]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    assert!(stdout(&output).contains("cosmic"));
+}
+
+#[test]
+fn identity_install_is_confined_to_the_temp_home() {
+    let home = tempfile::tempdir().unwrap();
+    let dot_cosmic = home.path().join(".config/cosmic");
+    std::fs::create_dir_all(dot_cosmic.join("com.system76.CosmicBackground.Dark/v1")).unwrap();
+    std::fs::create_dir_all(dot_cosmic.join("com.system76.CosmicBackground.Light/v1")).unwrap();
+
+    let output = run(home.path(), &["install", "identity"]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    assert!(
+        home.path()
+            .join(".local/share/backgrounds/dream-os/dream-os-dark.png")
+            .is_file()
+    );
+    let background = dot_cosmic.join("com.system76.CosmicBackground.Dark/v1/all");
+    let text = std::fs::read_to_string(background).unwrap();
+    assert!(text.contains("dream-os-dark.png"));
+}
+
+#[test]
+fn shortcuts_install_preserves_user_entries() {
+    let home = tempfile::tempdir().unwrap();
+    let dir = home
+        .path()
+        .join(".config/cosmic/com.system76.CosmicSettings.Shortcuts/v1");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(
+        dir.join("custom"),
+        "{\n    (modifiers: [Super], key: \"k\"): Spawn(\"keep\"),\n}\n",
+    )
+    .unwrap();
+
+    let output = run(home.path(), &["install", "shortcuts"]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let text = std::fs::read_to_string(dir.join("custom")).unwrap();
+    assert!(text.contains("keep"));
+    assert!(text.contains(">>> dream-os-managed"));
+    assert!(ron::from_str::<ron::Value>(&text).is_ok());
+}
+
+#[test]
+fn session_dry_run_writes_nothing() {
+    let home = tempfile::tempdir().unwrap();
+    let output = run(home.path(), &["--dry-run", "install", "session"]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    assert!(!home.path().join(".config/systemd/user").exists());
+}
+
+#[test]
+fn appearance_dry_run_does_not_touch_the_home() {
+    let home = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(
+        home.path()
+            .join(".config/cosmic/com.system76.CosmicPanel.Panel/v1"),
+    )
+    .unwrap();
+    std::fs::create_dir_all(
+        home.path()
+            .join(".config/cosmic/com.system76.CosmicPanel.Dock/v1"),
+    )
+    .unwrap();
+    let output = run(home.path(), &["--dry-run", "appearance", "apply"]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    assert!(
+        !home
+            .path()
+            .join(".config/cosmic/com.system76.CosmicPanel.Panel/v1/plugins_wings")
+            .exists()
+    );
+}
+
+#[test]
+fn doctor_is_read_only() {
+    let home = tempfile::tempdir().unwrap();
+    let output = run(home.path(), &["doctor"]);
+    let text = stdout(&output);
+    assert!(text.contains("COSMIC"));
+    assert!(!home.path().join(".config").exists());
+}
+
+#[test]
+fn patches_status_reports_the_registry() {
+    let home = tempfile::tempdir().unwrap();
+    let output = run(home.path(), &["patches", "status"]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    assert!(stdout(&output).contains("panel-invisible-handle"));
+}
