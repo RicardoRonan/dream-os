@@ -111,6 +111,11 @@ pub fn apply(
         });
         for (path, css) in css_files {
             let existing = std::fs::read_to_string(&path).unwrap_or_default();
+            let existing = crate::gtk::strip_block(
+                &existing,
+                crate::gtk::LEGACY_CONTROLS_BEGIN,
+                crate::gtk::CONTROLS_END,
+            );
             let updated = crate::gtk::replace_block(
                 &existing,
                 crate::gtk::CONTROLS_BEGIN,
@@ -418,6 +423,11 @@ pub fn revert(paths: &Paths) -> Result<()> {
         if let Ok(existing) = std::fs::read_to_string(&path) {
             let stripped = crate::gtk::strip_block(
                 &existing,
+                crate::gtk::LEGACY_CONTROLS_BEGIN,
+                crate::gtk::CONTROLS_END,
+            );
+            let stripped = crate::gtk::strip_block(
+                &stripped,
                 crate::gtk::CONTROLS_BEGIN,
                 crate::gtk::CONTROLS_END,
             );

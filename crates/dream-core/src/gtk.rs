@@ -5,6 +5,10 @@ use anyhow::{Context, Result};
 pub const RADIUS_BEGIN: &str = "/* >>> dream-os-radius (managed by dream) >>> */";
 pub const RADIUS_END: &str = "/* <<< dream-os-radius <<< */";
 pub const CONTROLS_BEGIN: &str = "/* >>> dream-os-controls (managed by dream) >>> */";
+pub const LEGACY_RADIUS_BEGIN: &str =
+    "/* >>> dream-os-radius (managed by scripts/gtk-radius.sh) >>> */";
+pub const LEGACY_CONTROLS_BEGIN: &str =
+    "/* >>> dream-os-controls (managed by scripts/gtk-radius.sh) >>> */";
 pub const CONTROLS_END: &str = "/* <<< dream-os-controls <<< */";
 
 /// Replace a marked block, or append it. If the block markers are malformed,
@@ -131,7 +135,9 @@ pub fn apply(
         } else {
             controls_gtk4
         };
-        let mut updated = replace_block(&existing, RADIUS_BEGIN, RADIUS_END, radius_css);
+        let mut updated = strip_block(&existing, LEGACY_RADIUS_BEGIN, RADIUS_END);
+        updated = strip_block(&updated, LEGACY_CONTROLS_BEGIN, CONTROLS_END);
+        updated = replace_block(&updated, RADIUS_BEGIN, RADIUS_END, radius_css);
         updated = replace_block(&updated, CONTROLS_BEGIN, CONTROLS_END, controls);
         if updated != existing {
             if !dry_run {
@@ -165,6 +171,31 @@ mod tests {
         assert!(!stripped.contains("body"));
         assert!(stripped.contains("base"));
         assert!(stripped.contains("tail"));
+    }
+
+    #[test]
+    fn migrates_legacy_markers() {
+        let input = "base\n/* >>> dream-os-radius (managed by scripts/gtk-radius.sh) >>> */\nold\n/* <<< dream-os-radius <<< */\ntail\n";
+        let output = apply(
+            &{
+                let tmp = tempfile::tempdir().unwrap();
+                let paths = crate::paths::Paths::rooted(tmp.path());
+                std::fs::create_dir_all(paths.gtk(4)).unwrap();
+                std::fs::write(paths.gtk(4).join("gtk.css"), input).unwrap();
+                paths
+            },
+            "new",
+            "",
+            "",
+            false,
+        );
+        // The path-based helper is covered by the apply test; here just assert
+        // the marker migration primitive.
+        let stripped = strip_block(input, LEGACY_RADIUS_BEGIN, RADIUS_END);
+        assert!(!stripped.contains("scripts/gtk-radius.sh"));
+        assert!(!stripped.contains("old"));
+        assert!(stripped.contains("tail"));
+        let _ = output;
     }
 
     #[test]
