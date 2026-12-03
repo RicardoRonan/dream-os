@@ -4,7 +4,6 @@ use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 
 use crate::atomic::{remove_path_if_exists, write_if_changed};
-use crate::backup;
 use crate::compat::Compat;
 use crate::paths::Paths;
 use crate::process::Runner;
@@ -55,42 +54,37 @@ pub fn apply(
     let destination = paths.icons().join(THEME);
     let created = !destination.exists();
     let state_path = paths.dream_state().join("window-controls.state");
-    let previous = State {
-        previous_icon_theme: read_theme(paths).unwrap_or_else(|| "DreamOS".to_string()),
-        previous_show_minimize: read_text(
-            paths
-                .cosmic()
-                .join("com.system76.CosmicTk/v1/show_minimize"),
-        ),
-        previous_show_maximize: read_text(
-            paths
-                .cosmic()
-                .join("com.system76.CosmicTk/v1/show_maximize"),
-        ),
-        previous_decoration: read_text(
-            paths
-                .cosmic()
-                .join("com.system76.CosmicComp/v1/decoration_preference"),
-        ),
-        created_theme: created,
-        firefox: Vec::new(),
+    let previous = match std::fs::read(&state_path)
+        .ok()
+        .and_then(|bytes| serde_json::from_slice::<State>(&bytes).ok())
+    {
+        Some(existing) => existing,
+        None => State {
+            previous_icon_theme: read_theme(paths).unwrap_or_else(|| "DreamOS".to_string()),
+            previous_show_minimize: read_text(
+                paths
+                    .cosmic()
+                    .join("com.system76.CosmicTk/v1/show_minimize"),
+            ),
+            previous_show_maximize: read_text(
+                paths
+                    .cosmic()
+                    .join("com.system76.CosmicTk/v1/show_maximize"),
+            ),
+            previous_decoration: read_text(
+                paths
+                    .cosmic()
+                    .join("com.system76.CosmicComp/v1/decoration_preference"),
+            ),
+            created_theme: created,
+            firefox: Vec::new(),
+        },
     };
 
     if !dry_run {
-        let tk = paths
-            .cosmic_component("com.system76.CosmicTk")
-            .unwrap_or_else(|| paths.cosmic().join("com.system76.CosmicTk/v1"));
-        let comp = paths
-            .cosmic_component("com.system76.CosmicComp")
-            .unwrap_or_else(|| paths.cosmic().join("com.system76.CosmicComp/v1"));
-        let backup_sources = vec![
-            ("gtk-3.0.css", paths.gtk(3).join("gtk.css")),
-            ("gtk-4.0.css", paths.gtk(4).join("gtk.css")),
-            ("decoration_preference", comp.join("decoration_preference")),
-            ("show_minimize", tk.join("show_minimize")),
-            ("show_maximize", tk.join("show_maximize")),
-        ];
-        let _ = backup::create(paths, &backup_sources)?;
+        // Window controls keep their own state and Firefox backups. Do not
+        // create a general appearance backup here: it would replace the
+        // `latest` pointer used by `dream appearance revert`.
         install_theme(&source, &destination, BASE, THEME, &mut report, dry_run)?;
         set_theme(paths, compat, runner, dry_run, &mut report)?;
         let firefox = apply_firefox(paths, &destination, dry_run, &mut report)?;
@@ -493,6 +487,11 @@ mod tests {
         }
         std::fs::create_dir_all(paths.cosmic().join("com.system76.CosmicTk/v1")).unwrap();
         std::fs::create_dir_all(paths.cosmic().join("com.system76.CosmicComp/v1")).unwrap();
+        std::fs::write(
+            paths.cosmic().join("com.system76.CosmicTk/v1/icon_theme"),
+            "\"Original\"\n",
+        )
+        .unwrap();
         (tmp, paths, repo)
     }
 
@@ -520,6 +519,20 @@ mod tests {
             !std::fs::read_to_string(paths.gtk(3).join("gtk.css"))
                 .unwrap()
                 .contains(crate::gtk::CONTROLS_BEGIN)
+        );
+    }
+
+    #[test]
+    fn a_second_apply_keeps_the_original_state() {
+        let (_tmp, paths, repo) = setup();
+        let compat = Compat::detect(&paths, &FakeRunner::new());
+        apply(&paths, &compat, &repo, &FakeRunner::new(), false).unwrap();
+        apply(&paths, &compat, &repo, &FakeRunner::new(), false).unwrap();
+        revert(&paths).unwrap();
+        assert_eq!(
+            std::fs::read_to_string(paths.cosmic().join("com.system76.CosmicTk/v1/icon_theme"))
+                .unwrap(),
+            "\"Original\"\n"
         );
     }
 
