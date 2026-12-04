@@ -837,7 +837,7 @@ fn hotcorners(
         }
     }
     let config = paths.config_home.join("waycorner/config.toml");
-    let body = "[workspaces]\nenter_command = [\"cosmic-workspaces\"]\nlocations = [\"top_left\"]\nsize = 10\ntimeout_ms = 250\ncolor = \"#FF4C8DFF\"\n\n[launcher]\nenter_command = [\"cosmic-app-library\"]\nlocations = [\"bottom_right\"]\nsize = 10\ntimeout_ms = 250\ncolor = \"#FF4C8DFF\"\n\n[lock]\nenter_command = [\"loginctl\", \"lock-session\"]\nlocations = [\"bottom_left\"]\nsize = 10\ntimeout_ms = 250\ncolor = \"#FF4C8DFF\"\n";
+    let body = "[workspaces]\nenter_command = [\"cosmic-workspaces\"]\nlocations = [\"top_left\"]\nsize = 10\ntimeout_ms = 250\ncolor = \"#FF4C8DFF\"\n\n[launcher]\nenter_command = [\"cosmic-app-library\"]\nlocations = [\"bottom_right\"]\nsize = 10\ntimeout_ms = 250\ncolor = \"#FF4C8DFF\"\n";
     if dry_run {
         report.changed(config.display().to_string());
     } else if write_if_changed(&config, body)? {

@@ -24,6 +24,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`docs/rust.md`** and CI (fmt, clippy, tests, release build).
 
 ### Changed
+- Hot corners no longer bind the bottom-left corner to `loginctl lock-session`
+  by default; it is too easy to trigger accidentally when reaching for the
+  lower-left corner. Overview and launcher corners remain enabled.
 - The Rust appearance path merges unknown panel applets and user shortcuts
   instead of replacing the whole list, and discovers COSMIC config/profiles by
   version instead of hardcoding `v1`/`v2`.
