@@ -47,12 +47,12 @@ tested = "1.11.0"
 unidiff_zero = true
 
 [[patch]]
-name = "greeter-center-login"
+name = "greeter-cutefish"
 component = "cosmic-greeter"
 package = "cosmic-greeter"
 repository = "https://github.com/pop-os/cosmic-greeter"
-patch = "patches/cosmic-greeter-center-login.patch"
+patch = "patches/cosmic-greeter-cutefish.patch"
 binary = "cosmic-greeter"
 args = ["--locked"]
-tested = "1.10.0"
+tested = "1.12.0"
 system = true

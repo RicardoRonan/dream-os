@@ -1,55 +1,88 @@
-# Centered login (greeter patch)
+# Cutefish-style lock and login screens
 
-COSMIC's greeter (`cosmic-greeter`) draws a **fixed** layout: a centered
-866px-wide panel containing a **row** of *clock + status + buttons* (left) and
-the *login block* (right). The login therefore sits ~200px right of screen
-center, and there is **no setting** to change it (the greeter config only stores
-`users` and `last_user`).
+Dream OS patches `cosmic-greeter` so the lock screen and the login greeter use
+the approved Cutefish-style **B** composition:
 
-Dream OS patches it to a **centered column**: clock/buttons on top, login below,
-both centered, in a compact 420px panel. See
-`patches/cosmic-greeter-center-login.patch`.
+- date and large clock at the top center;
+- avatar, display name, and password pill in a centered auth stack;
+- now-playing card above the bottom controls (lock screen only);
+- session and power controls in the bottom corners;
+- full-screen wallpaper with an adaptive dark scrim.
 
-## Build
+The patch is `patches/cosmic-greeter-cutefish.patch`. It changes presentation
+only (`src/locker.rs`, `src/greeter.rs`, `src/cutefish.rs`); PAM, fingerprint,
+password fallback, keyring unlock, greetd IPC, session-lock protocol handling,
+on-screen keyboard, accessibility, and multi-monitor locking are untouched.
 
-```bash
-# toolchain (user-space)
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path
-export PATH="$HOME/.cargo/bin:$PATH"
-
-mkdir -p ~/.cache/dream-os/build && cd ~/.cache/dream-os/build
-git clone https://github.com/pop-os/cosmic-greeter.git
-cd cosmic-greeter
-git checkout 98df07d            # must match the packaged version (1.10.0)
-
-# apply the patch
-git apply /path/to/dream-os/patches/cosmic-greeter-center-login.patch
-
-# build (long; pulls git deps)
-cargo build --release --locked
-# -> target/release/cosmic-greeter
-```
-
-Build deps that may be needed (root): `pkg-config libxkbcommon-dev libwayland-dev
-libpam0g-dev libssl-dev libdbus-1-dev libudev-dev cmake`.
-
-## Install (with rollback)
+## Use the CLI
 
 ```bash
-sudo cp /usr/bin/cosmic-greeter /usr/bin/cosmic-greeter.dream-os.bak
-sudo install -m 755 target/release/cosmic-greeter /usr/bin/cosmic-greeter
+dream lock-screen build      # resolve the installed commit, patch, build
+dream lock-screen status     # installed source, marker, backup
+sudo dream lock-screen install   # back up + install atomically
+dream lock-screen revert     # restore the stock binary
 ```
 
-Then **log out to test**. If the greeter fails, switch to a TTY (Ctrl+Alt+F3),
-log in, and restore:
+`build` resolves the source commit from the installed `cosmic-greeter` package
+and fails if the patch does not apply. `install` requires root, backs up
+`/usr/bin/cosmic-greeter` to `/usr/bin/cosmic-greeter.dream-os.bak`, stages the
+new binary, and renames it into place. It never restarts the display manager.
+
+The patched lock screen applies on the next lock. The login screen applies
+after logout or reboot. The media card exists only on the lock screen because
+the login greeter has no user session bus.
+
+## Build dependencies
+
+`dream lock-screen build` runs `cargo build --release --locked` in
+`~/.cache/dream-os/cosmic-greeter`. That build needs the greeter's native
+development headers. On this COSMIC 1.12 host the tested set is:
+
+```bash
+sudo apt install \
+  libxkbcommon-dev libwayland-dev wayland-protocols libdbus-1-dev \
+  libfontconfig-dev libfreetype-dev libexpat1-dev libglib2.0-dev \
+  libpam0g-dev libseat-dev libdisplay-info-dev libegl-dev libgles-dev \
+  libudev-dev libgbm-dev libdrm-dev libinput-dev libdav1d-dev \
+  libclang-dev
+```
+
+The installed `cosmic-greeter` is 1.12.0 at commit `d01786a`; the registry
+entry is tested against that version. A COSMIC upgrade changes the commit and
+makes `build` fail closed until the patch is rebased.
+
+## Install and rollback
+
+```bash
+dream lock-screen build
+sudo dream lock-screen install
+```
+
+If the lock or login screen is broken, switch to a TTY (`Ctrl+Alt+F3`), log in,
+and restore the backup:
 
 ```bash
 sudo cp /usr/bin/cosmic-greeter.dream-os.bak /usr/bin/cosmic-greeter
+sudo systemctl restart cosmic-greeter
 ```
 
-## Caveats
+`dream lock-screen revert` does the same copy and removes the Dream OS marker,
+but leaves the display manager running.
 
-- Overwritten by COSMIC updates. Re-apply after upgrading (re-pin the new commit).
-- The greeter also cannot be translucent yet (upstream TODO) — frosted glass may
-  not show on the *greeter*, only on the lock screen / launcher / overview.
-- Tracked per COSMIC version; the patch targets the `greeter.rs` view layout.
+## Scrim and media notes
+
+- Wallpaper samples are decoded off the UI thread. Dark wallpapers get a
+  lighter veil; light wallpapers get a stronger one so white text stays
+  readable.
+- If sampling fails, that output uses a fixed dark veil.
+- The lock-screen media card discovers `org.mpris.MediaPlayer2.*` players,
+  prefers a playing player, then a paused one, and hides itself when no player
+  has metadata.
+- Album art is cached until the art path changes. Previous/play-pause/next are
+  shown only when the player advertises the capability.
+- Media failures never delay authentication.
+
+## Legacy script
+
+`scripts/greeter-center.sh` is the old 1.10-era manual path. Do not run it on a
+1.12 system; use `dream lock-screen` instead.

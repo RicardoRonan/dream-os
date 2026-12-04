@@ -4,6 +4,32 @@ use std::path::{Path, PathBuf};
 ///
 /// Tests use [`Paths::rooted`] with a temporary directory. Production code uses
 /// [`Paths::real`], which honours the XDG environment variables.
+fn sudo_user_home() -> Option<PathBuf> {
+    if !crate::system::is_root() {
+        return None;
+    }
+    let user = std::env::var("SUDO_USER").ok()?;
+    if user.is_empty() || user == "root" {
+        return None;
+    }
+    let passwd = std::fs::read_to_string("/etc/passwd").ok()?;
+    passwd_home(&passwd, &user)
+}
+
+fn passwd_home(passwd: &str, user: &str) -> Option<PathBuf> {
+    passwd.lines().find_map(|line| {
+        let mut fields = line.split(':');
+        if fields.next() != Some(user) {
+            return None;
+        }
+        fields.next()?; // password
+        fields.next()?; // uid
+        fields.next()?; // gid
+        fields.next()?; // gecos
+        fields.next().map(PathBuf::from)
+    })
+}
+
 #[derive(Clone, Debug)]
 pub struct Paths {
     pub home: PathBuf,
@@ -15,19 +41,27 @@ pub struct Paths {
 
 impl Paths {
     pub fn real() -> Self {
-        let home = dirs::home_dir().unwrap_or_else(|| PathBuf::from("/"));
-        let config_home = std::env::var_os("XDG_CONFIG_HOME")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| home.join(".config"));
-        let data_home = std::env::var_os("XDG_DATA_HOME")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| home.join(".local/share"));
-        let state_home = std::env::var_os("XDG_STATE_HOME")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| home.join(".local/state"));
-        let cache_home = std::env::var_os("XDG_CACHE_HOME")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| home.join(".cache"));
+        // `sudo dream lock-screen install` resolves its build and state in the
+        // invoking user's home, not root's. Other XDG overrides are ignored for
+        // that case because sudo usually resets them to root's values.
+        let sudo_home = sudo_user_home();
+        let home = sudo_home
+            .clone()
+            .or_else(dirs::home_dir)
+            .unwrap_or_else(|| PathBuf::from("/"));
+        let xdg = |key: &str, fallback: &str| {
+            if sudo_home.is_some() {
+                home.join(fallback)
+            } else {
+                std::env::var_os(key)
+                    .map(PathBuf::from)
+                    .unwrap_or_else(|| home.join(fallback))
+            }
+        };
+        let config_home = xdg("XDG_CONFIG_HOME", ".config");
+        let data_home = xdg("XDG_DATA_HOME", ".local/share");
+        let state_home = xdg("XDG_STATE_HOME", ".local/state");
+        let cache_home = xdg("XDG_CACHE_HOME", ".cache");
         Self {
             home,
             config_home,
@@ -194,6 +228,16 @@ mod tests {
         let (dir, version) = newest_version_dir_with_number(tmp.path());
         assert_eq!(version, 12);
         assert_eq!(dir, tmp.path().join("v12"));
+    }
+
+    #[test]
+    fn finds_the_invoking_users_home_in_passwd() {
+        let passwd = "root:x:0:0:root:/root:/bin/bash\nricardo:x:1000:1000:Ricardo:/home/ricardo:/bin/bash\n";
+        assert_eq!(
+            passwd_home(passwd, "ricardo"),
+            Some(PathBuf::from("/home/ricardo"))
+        );
+        assert_eq!(passwd_home(passwd, "missing"), None);
     }
 
     #[test]

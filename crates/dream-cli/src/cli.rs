@@ -97,6 +97,11 @@ pub enum Command {
     },
     /// Restore the graphical display-manager alias (needs root).
     FixLogin,
+    /// Build/install the Cutefish-style COSMIC lock and login screens.
+    LockScreen {
+        #[command(subcommand)]
+        action: LockScreenAction,
+    },
 }
 
 #[derive(Debug, Subcommand)]
@@ -186,4 +191,16 @@ pub enum ServicesAction {
 pub enum EnableDisable {
     Enable,
     Disable,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum LockScreenAction {
+    Build,
+    Install {
+        /// Greeter binary built by `dream lock-screen build`.
+        #[arg(long)]
+        binary: Option<PathBuf>,
+    },
+    Status,
+    Revert,
 }

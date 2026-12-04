@@ -35,6 +35,17 @@ impl Output {
 pub trait Runner {
     fn run(&self, program: &str, args: &[&str]) -> std::io::Result<Output>;
     fn which(&self, program: &str) -> Option<PathBuf>;
+    /// Run a command with a specific working directory. Toolchain-aware tools
+    /// such as `cargo` select their toolchain from the working directory, so
+    /// builds must not inherit the caller's directory.
+    fn run_in(
+        &self,
+        _dir: &std::path::Path,
+        program: &str,
+        args: &[&str],
+    ) -> std::io::Result<Output> {
+        self.run(program, args)
+    }
 }
 
 #[derive(Clone, Debug, Default)]
@@ -46,12 +57,18 @@ impl SystemRunner {
     pub fn with_env(env: Vec<(String, String)>) -> Self {
         Self { env }
     }
-}
 
-impl Runner for SystemRunner {
-    fn run(&self, program: &str, args: &[&str]) -> std::io::Result<Output> {
+    fn run_command(
+        &self,
+        dir: Option<&std::path::Path>,
+        program: &str,
+        args: &[&str],
+    ) -> std::io::Result<Output> {
         let mut command = std::process::Command::new(program);
         command.args(args);
+        if let Some(dir) = dir {
+            command.current_dir(dir);
+        }
         for (key, value) in &self.env {
             command.env(key, value);
         }
@@ -61,6 +78,21 @@ impl Runner for SystemRunner {
             stdout: String::from_utf8_lossy(&output.stdout).into_owned(),
             stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
         })
+    }
+}
+
+impl Runner for SystemRunner {
+    fn run(&self, program: &str, args: &[&str]) -> std::io::Result<Output> {
+        self.run_command(None, program, args)
+    }
+
+    fn run_in(
+        &self,
+        dir: &std::path::Path,
+        program: &str,
+        args: &[&str],
+    ) -> std::io::Result<Output> {
+        self.run_command(Some(dir), program, args)
     }
 
     fn which(&self, program: &str) -> Option<PathBuf> {
@@ -128,7 +160,19 @@ impl Runner for FakeRunner {
 }
 
 pub fn run_checked(runner: &dyn Runner, program: &str, args: &[&str]) -> anyhow::Result<Output> {
-    let output = runner.run(program, args)?;
+    run_checked_in(runner, None, program, args)
+}
+
+pub fn run_checked_in(
+    runner: &dyn Runner,
+    dir: Option<&std::path::Path>,
+    program: &str,
+    args: &[&str],
+) -> anyhow::Result<Output> {
+    let output = match dir {
+        Some(dir) => runner.run_in(dir, program, args)?,
+        None => runner.run(program, args)?,
+    };
     if !output.ok() {
         anyhow::bail!(
             "{program} exited with {}: {}",

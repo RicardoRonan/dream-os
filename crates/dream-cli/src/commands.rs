@@ -11,7 +11,8 @@ use dream_core::{gtk, window_controls};
 
 use crate::cli::{
     AppearanceAction, BtXqAction, Command, DockAction, Ds4Action, EnableDisable, GtkAction,
-    HdmiAction, PatchesAction, ServicesAction, SessionAction, ThemeAction, WindowControlsAction,
+    HdmiAction, LockScreenAction, PatchesAction, ServicesAction, SessionAction, ThemeAction,
+    WindowControlsAction,
 };
 
 pub struct Context_ {
@@ -54,6 +55,7 @@ pub fn run(command: Command, ctx: &Context_) -> Result<i32> {
         Command::Uninstall => uninstall(ctx),
         Command::BtAutosuspend { action } => bt_autosuspend(action, ctx),
         Command::FixLogin => fix_login(ctx),
+        Command::LockScreen { action } => lock_screen(action, ctx),
     }
 }
 
@@ -583,6 +585,65 @@ fn fix_login(ctx: &Context_) -> Result<i32> {
     Ok(0)
 }
 
+fn lock_screen(action: LockScreenAction, ctx: &Context_) -> Result<i32> {
+    let compat = ctx.compat();
+    match action {
+        LockScreenAction::Build => {
+            let binary = dream_core::lockscreen::build(
+                &ctx.paths,
+                &compat,
+                &ctx.repo,
+                &ctx.runner,
+                ctx.dry_run,
+            )?;
+            println!("built {}", binary.display());
+            Ok(0)
+        }
+        LockScreenAction::Install { binary } => {
+            let binary = binary.unwrap_or_else(|| {
+                dream_core::lockscreen::cache_source(&ctx.paths)
+                    .join("target/release/cosmic-greeter")
+            });
+            let commit = dream_core::lockscreen::installed_source_commit(&compat)?;
+            let installed = dream_core::lockscreen::install(
+                &ctx.paths,
+                &binary,
+                Path::new("/"),
+                &commit,
+                ctx.dry_run,
+            )?;
+            println!("installed {}", installed.display());
+            Ok(0)
+        }
+        LockScreenAction::Status => {
+            let status = dream_core::lockscreen::status(&ctx.paths, &compat, Path::new("/"));
+            println!(
+                "version:   {}",
+                status.version.as_deref().unwrap_or("unknown")
+            );
+            println!(
+                "source:    {}",
+                status.source.as_deref().unwrap_or("unknown")
+            );
+            println!("marker:    {}", status.marker.as_deref().unwrap_or("none"));
+            println!(
+                "installed: {}",
+                status.installed.as_deref().unwrap_or("missing")
+            );
+            println!(
+                "backup:    {}",
+                if status.backup { "present" } else { "missing" }
+            );
+            Ok(0)
+        }
+        LockScreenAction::Revert => {
+            dream_core::lockscreen::revert(&ctx.paths, Path::new("/"), ctx.dry_run)?;
+            println!("restored stock cosmic-greeter");
+            Ok(0)
+        }
+    }
+}
+
 fn uninstall(ctx: &Context_) -> Result<i32> {
     if !ctx.dry_run {
         let _ = dream_core::services::remove(&ctx.paths, &ctx.runner);
@@ -654,6 +715,9 @@ fn command_needs_repo(command: &Command) -> bool {
             action: WindowControlsAction::Apply
         } | Command::Install { .. }
             | Command::Patches { .. }
+            | Command::LockScreen {
+                action: LockScreenAction::Build
+            }
     )
 }
 

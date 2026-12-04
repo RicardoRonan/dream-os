@@ -21,6 +21,7 @@ pub mod doctor;
 pub mod gtk;
 pub mod icons;
 pub mod install;
+pub mod lockscreen;
 pub mod manifest;
 pub mod panel;
 pub mod patches;

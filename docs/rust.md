@@ -39,6 +39,10 @@ dream bt-autosuspend enable      # needs root; AX201 USB autosuspend rule
 dream fix-login                  # needs root; restore display-manager alias
 dream patches status             # local patch binaries vs installed commits
 dream patches apply panel-invisible-handle
+dream lock-screen build          # Cutefish lock/login greeter patch
+dream lock-screen status
+sudo dream lock-screen install
+dream lock-screen revert
 dream mouse                      # relay side buttons
 dream ds4 tray                   # StatusNotifierItem battery tray
 dream bt-xq watch                # SBC-XQ preference daemon
@@ -107,6 +111,7 @@ end-to-end CLI installs in a temporary home.
 | Session save/restore | yes | `dream session` |
 | Media keys / HDMI resume | yes | `dream media`, `dream hdmi` |
 | Install phases | yes | `dream install <phase>` |
-| COSMIC patches | registry | Rebase per COSMIC epoch; greeter is system/manual |
+| COSMIC patches | registry | Rebase per COSMIC epoch |
+| Lock/login screen | yes | `dream lock-screen`; Cutefish greeter patch, media on lock only |
 | Rice (niri + DMS) | legacy | QML shell; keep separate |
 | CosmicShot / xboxdrv / libinput-gestures | legacy | External tools |
