@@ -28,9 +28,17 @@ and fails if the patch does not apply. `install` requires root, backs up
 `/usr/bin/cosmic-greeter` to `/usr/bin/cosmic-greeter.dream-os.bak`, stages the
 new binary, and renames it into place. It never restarts the display manager.
 
-The patched lock screen applies on the next lock. The login screen applies
-after logout or reboot. The media card exists only on the lock screen because
-the login greeter has no user session bus.
+The running desktop session keeps its `cosmic-greeter` lock client in memory,
+so replacing `/usr/bin/cosmic-greeter` does not change the lock screen until
+that process restarts. After installing, log out and back in, or restart the
+session process (cosmic-session restarts it automatically):
+
+```bash
+pkill -TERM -u "$USER" -x cosmic-greeter
+```
+
+The login screen applies after logout or reboot. The media card exists only on
+the lock screen because the login greeter has no user session bus.
 
 ## Build dependencies
 

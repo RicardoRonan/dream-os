@@ -613,6 +613,9 @@ fn lock_screen(action: LockScreenAction, ctx: &Context_) -> Result<i32> {
                 ctx.dry_run,
             )?;
             println!("installed {}", installed.display());
+            println!(
+                "note: the running session keeps the old greeter in memory; log out/in or restart cosmic-greeter before testing the lock screen"
+            );
             Ok(0)
         }
         LockScreenAction::Status => {
