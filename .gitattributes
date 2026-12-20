@@ -1,0 +1,4 @@
+# Every script and config here runs on Linux; CRLF breaks bash and systemd units.
+* text=auto eol=lf
+*.png binary
+*.ttf binary
