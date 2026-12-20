@@ -35,6 +35,9 @@ libpam0g-dev libssl-dev libdbus-1-dev libudev-dev cmake`.
 
 ## Install (with rollback)
 
+`scripts/greeter-center.sh {build|install|rollback}` does all of this and never
+overwrites the stock backup with a patched binary. By hand:
+
 ```bash
 sudo cp /usr/bin/cosmic-greeter /usr/bin/cosmic-greeter.dream-os.bak
 sudo install -m 755 target/release/cosmic-greeter /usr/bin/cosmic-greeter
@@ -44,7 +47,9 @@ Then **log out to test**. If the greeter fails, switch to a TTY (Ctrl+Alt+F3),
 log in, and restore:
 
 ```bash
-sudo cp /usr/bin/cosmic-greeter.dream-os.bak /usr/bin/cosmic-greeter
+sudo install -m 755 /usr/bin/cosmic-greeter.dream-os.bak /usr/bin/cosmic-greeter
+# or, if the backup is missing or not stock:
+sudo apt install --reinstall cosmic-greeter
 ```
 
 ## Caveats

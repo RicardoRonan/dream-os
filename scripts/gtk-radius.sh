@@ -94,6 +94,14 @@ apply_one() {
   current="$(cat "$file")"
   expected="$current"
 
+  # Strip every block before appending any. Command substitution then trims the
+  # separators left behind, so an unchanged file compares equal and older files
+  # lose the blank lines they collected.
+  for entry in "${BLOCKS[@]}"; do
+    IFS='|' read -r name begin end css <<< "$entry"
+    expected="$(strip_from_text "$expected" "$begin" "$end")"
+  done
+
   for entry in "${BLOCKS[@]}"; do
     IFS='|' read -r name begin end css <<< "$entry"
     if [ "$css" = controls ]; then
@@ -104,7 +112,6 @@ apply_one() {
       esac
     fi
     [ -f "$css" ] || { echo "gtk-radius: missing $css" >&2; exit 1; }
-    expected="$(strip_from_text "$expected" "$begin" "$end")"
     body="$(cat "$css")"
     expected="$(printf '%s\n\n%s\n%s\n%s' "$expected" "$begin" "$body" "$end")"
   done
@@ -159,8 +166,14 @@ EOF
     systemctl --user daemon-reload
     systemctl --user disable --now dream-os-gtk-radius.path 2>/dev/null || true
     rm -f "$UNIT_DIR/dream-os-gtk-radius.path"
-    systemctl --user enable --now dream-os-gtk-radius.timer
-    say "gtk-radius: timer enabled (dream-os-gtk-radius.timer)"
+    if systemctl --user is-enabled dream-os-appearance.timer >/dev/null 2>&1; then
+      # The appearance sync already re-applies these blocks on the same cadence.
+      systemctl --user disable --now dream-os-gtk-radius.timer 2>/dev/null || true
+      say "gtk-radius: kept up to date by dream-os-appearance.timer"
+    else
+      systemctl --user enable --now dream-os-gtk-radius.timer
+      say "gtk-radius: timer enabled (dream-os-gtk-radius.timer)"
+    fi
   else
     say "gtk-radius: no user systemd session; run 'scripts/gtk-radius.sh apply' after theme changes"
   fi

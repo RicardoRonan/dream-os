@@ -37,8 +37,19 @@ loader_timeout() {
   printf '%s' "$value"
 }
 
-enabled_state() { systemctl is-enabled "$1" 2>/dev/null || echo unknown; }
-active_state() { systemctl is-active "$1" 2>/dev/null || echo unknown; }
+# is-enabled/is-active print a state *and* exit non-zero for disabled or
+# inactive units, so only fall back to "unknown" when nothing was printed.
+unit_state() {
+  local value
+  value="$(systemctl "$1" "$2" 2>/dev/null || true)"
+  value="${value%%$'\n'*}"
+  printf '%s' "${value:-unknown}"
+}
+enabled_state() { unit_state is-enabled "$1"; }
+active_state() { unit_state is-active "$1"; }
+# Read one key instead of sourcing the file: states saved by older versions can
+# hold a stray "unknown" line that would run as a command.
+state_value() { sed -n "s/^$1=//p" "$STATE" | head -n 1; }
 service_state() { printf 'enabled=%s active=%s' "$(enabled_state "$1")" "$(active_state "$1")"; }
 
 status() {
@@ -52,7 +63,7 @@ status() {
   systemd-analyze critical-chain --no-pager 2>/dev/null | head -25 || true
   say ""
   say "Loader timeout: $(loader_timeout)s"
-  say "LSPCON option present: $(grep -qF "$LSPCON_OPT" "$LOADER_CONF" 2>/dev/null && echo yes || echo no)"
+  say "LSPCON option active this boot: $(grep -qF "$LSPCON_OPT" /proc/cmdline 2>/dev/null && echo yes || echo no)"
   say "NetworkManager-wait-online: $(service_state "$NM_WAIT")"
   say "Docker service: $(service_state "$DOCKER")"
   say "Docker socket: $(service_state "$DOCKER_SOCKET")"
@@ -114,11 +125,14 @@ apply() {
 }
 
 revert() {
-  local timeout
+  local BOOT_TIMEOUT NM_WAIT_ENABLED DOCKER_ENABLED DOCKER_SOCKET_ENABLED TIMESTAMP
   need_root
   [ -f "$STATE" ] || { echo "boot-tune: no state file; nothing to revert" >&2; exit 1; }
-  # shellcheck disable=SC1090
-  . "$STATE"
+  BOOT_TIMEOUT="$(state_value BOOT_TIMEOUT)"
+  NM_WAIT_ENABLED="$(state_value NM_WAIT_ENABLED)"
+  DOCKER_ENABLED="$(state_value DOCKER_ENABLED)"
+  DOCKER_SOCKET_ENABLED="$(state_value DOCKER_SOCKET_ENABLED)"
+  TIMESTAMP="$(state_value TIMESTAMP)"
 
   say "boot-tune: removing $LSPCON_OPT"
   kernelstub -d "$LSPCON_OPT" >/dev/null 2>&1 || true
@@ -126,9 +140,15 @@ revert() {
   if [ -f "$STATE_DIR/loader.conf.$TIMESTAMP" ]; then
     say "boot-tune: restoring loader.conf"
     cp -a "$STATE_DIR/loader.conf.$TIMESTAMP" "$LOADER_CONF"
+    # apply stored the timeout in an EFI variable that overrides loader.conf.
+    # Clear it, or set the old value where bootctl cannot clear it.
+    bootctl set-timeout "" >/dev/null 2>&1 \
+      || bootctl set-timeout "${BOOT_TIMEOUT:-3}" \
+      || say "boot-tune: WARN could not reset the boot menu timeout"
   else
-    say "boot-tune: restoring systemd-boot timeout $BOOT_TIMEOUT"
-    bootctl set-timeout "$BOOT_TIMEOUT"
+    say "boot-tune: restoring systemd-boot timeout ${BOOT_TIMEOUT:-3}"
+    bootctl set-timeout "${BOOT_TIMEOUT:-3}" \
+      || say "boot-tune: WARN could not reset the boot menu timeout"
   fi
 
   if [ "${NM_WAIT_ENABLED:-unknown}" = enabled ]; then

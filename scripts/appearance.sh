@@ -20,9 +20,19 @@ UNIT_DIR="$HOME/.config/systemd/user"
 STATE_DIR="$HOME/.local/share/dream-os"
 
 # ---- tokens ---------------------------------------------------------------
-UI_FONT="SF Pro Text"
+# First installed family wins; the last name is the fallback.
+pick_font() {
+  local name
+  command -v fc-list >/dev/null 2>&1 || { printf '%s' "$1"; return 0; }
+  for name in "$@"; do
+    [ -n "$(fc-list "$name" family 2>/dev/null)" ] && break
+  done
+  printf '%s' "$name"
+}
+# The bundled variable font registers itself as "Inter Variable".
+UI_FONT="$(pick_font "SF Pro Text" "Inter" "Inter Variable")"
 UI_SIZE="10.5"
-MONO_FONT="JetBrainsMono Nerd Font"
+MONO_FONT="$(pick_font "JetBrainsMono Nerd Font" "SF Mono" "monospace")"
 MONO_SIZE="10.5"
 HEADER_SIZE="Compact"
 DENSITY="Standard"
@@ -135,7 +145,8 @@ apply_app_theme_prefs() {
 
 app_theme_prefs_match() {
   local zap="$HOME/.var/app/com.rtosta.zapzap/config/ZapZap/ZapZap.conf"
-  [ -f "$zap" ] || return 0
+  # No theme line means nothing to manage, not drift.
+  grep -q '^theme=' "$zap" 2>/dev/null || return 0
   grep -q '^theme=auto$' "$zap"
 }
 
@@ -261,9 +272,6 @@ sync() {
     write_gtk_settings
     apply_app_theme_prefs
     say "sync: matched GTK/Qt/apps to COSMIC $mode_name mode"
-    if [ -x "$STATE_DIR/gtk-radius.sh" ]; then
-      bash "$STATE_DIR/gtk-radius.sh" apply --quiet
-    fi
   fi
 
   for mode in Dark Light; do
@@ -301,13 +309,11 @@ sync() {
   [ "$(gsettings get org.gnome.desktop.wm.preferences button-layout 2>/dev/null | tr -d "'")" = ':minimize,maximize,close' ] || \
     gsettings set org.gnome.desktop.wm.preferences button-layout ':minimize,maximize,close' 2>/dev/null || true
 
-  # A theme export can rewrite gtk.css after the sync; re-apply the radius block.
-  if [ "$drift" = 1 ] || [ "$tk_drift" = 1 ]; then
-    local radius_script="$STATE_DIR/gtk-radius.sh"
-    if [ -x "$radius_script" ]; then
-      sleep 1
-      bash "$radius_script" apply --quiet
-    fi
+  # This is the only periodic job, so it also keeps the GTK blocks in place.
+  # A theme export can rewrite gtk.css just after a restore; wait for it.
+  if [ -x "$STATE_DIR/gtk-radius.sh" ]; then
+    if [ "$drift" = 1 ] || [ "$tk_drift" = 1 ]; then sleep 1; fi
+    bash "$STATE_DIR/gtk-radius.sh" apply --quiet
   fi
 }
 
@@ -597,20 +603,33 @@ EOF
     systemctl --user daemon-reload
     systemctl --user enable --now dream-os-appearance.timer
     systemctl --user enable --now dream-os-appearance.path
+    # The sync re-applies the GTK blocks too, so one timer is enough.
+    if [ -x "$STATE_DIR/gtk-radius.sh" ]; then
+      systemctl --user disable --now dream-os-gtk-radius.timer 2>/dev/null || true
+    fi
     say "appearance: mode watcher and sync timer enabled"
   else
     say "appearance: no user systemd session; run 'scripts/appearance.sh sync' after theme changes"
   fi
 }
 
-remove_sync() {
-  if command -v systemctl >/dev/null 2>&1 && systemctl --user show-environment >/dev/null 2>&1; then
-    systemctl --user disable --now dream-os-appearance.timer 2>/dev/null || true
-    systemctl --user disable --now dream-os-appearance.path 2>/dev/null || true
-    systemctl --user daemon-reload
+# Stop enforcing the profile but keep the units, so "apply" can resume it.
+pause_sync() {
+  command -v systemctl >/dev/null 2>&1 && systemctl --user show-environment >/dev/null 2>&1 || return 0
+  systemctl --user disable --now dream-os-appearance.timer 2>/dev/null || true
+  systemctl --user disable --now dream-os-appearance.path 2>/dev/null || true
+  systemctl --user stop dream-os-appearance.service 2>/dev/null || true
+  # Hand the GTK blocks back to their own timer.
+  if [ -f "$UNIT_DIR/dream-os-gtk-radius.timer" ]; then
+    systemctl --user enable --now dream-os-gtk-radius.timer 2>/dev/null || true
   fi
+}
+
+remove_sync() {
+  pause_sync
   rm -f "$UNIT_DIR/dream-os-appearance.timer" "$UNIT_DIR/dream-os-appearance.path" \
     "$UNIT_DIR/dream-os-appearance.service"
+  systemctl --user daemon-reload 2>/dev/null || true
   say "appearance: mode watcher and sync timer removed"
 }
 
@@ -625,6 +644,9 @@ apply_all() {
   apply_app_theme_prefs
   apply_icons
   apply_cursor
+  if [ -f "$UNIT_DIR/dream-os-appearance.timer" ]; then
+    install_sync
+  fi
   restart_panel
   # COSMIC can rewrite gtk.css while the panel restarts; apply the block last.
   sleep 1
@@ -669,6 +691,8 @@ revert() {
     exit 1
   fi
   say "Restoring $dir"
+  # The sync would put the Dream OS fonts and icons back within two minutes.
+  pause_sync
   for pair in \
     "$dir/panel:$PANEL" "$dir/dock:$DOCK" "$dir/cosmic-tk:$TK" \
     "$dir/shortcuts:$CFG/com.system76.CosmicSettings.Shortcuts/v1" \
@@ -730,7 +754,7 @@ EOF
   done
   bash "$REPO/scripts/gtk-radius.sh" apply --quiet
   restart_panel
-  say "Reverted live appearance."
+  say "Reverted live appearance. Automatic sync is off; 'just macos' turns it back on."
 }
 
 case "${1:-apply}" in

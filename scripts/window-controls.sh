@@ -50,7 +50,7 @@ backup_live() {
   local ts dir
   ts="$(date +%Y%m%d-%H%M%S)"
   dir="$BACKUP_ROOT/window-controls-$ts"
-  mkdir -p "$dir"
+  mkdir -p "$dir" "$STATE_DIR"
   cp "$HOME/.config/gtk-3.0/gtk.css" "$dir/gtk-3.0.css" 2>/dev/null || true
   cp "$HOME/.config/gtk-4.0/gtk.css" "$dir/gtk-4.0.css" 2>/dev/null || true
   cp "$OVERRIDE" "$dir/icon-theme.txt" 2>/dev/null || true
@@ -93,7 +93,7 @@ set_accent_text() {
 write_state() {
   local prev_override prev_tk created prev_min prev_max prev_decoration
   [ -s "$OVERRIDE" ] && prev_override="$(tr -d '[:space:]' < "$OVERRIDE")" || prev_override="DreamOS"
-  prev_tk="$(tr -d '[:space:]' < "$CFG/com.system76.CosmicTk/v1/icon_theme" 2>/dev/null || printf '%s' "$prev_override")"
+  prev_tk="$(cat "$CFG/com.system76.CosmicTk/v1/icon_theme" 2>/dev/null | tr -d '[:space:]' || printf '%s' "$prev_override")"
   prev_tk="${prev_tk%\"}"; prev_tk="${prev_tk#\"}"
   prev_min="$(cat "$CFG/com.system76.CosmicTk/v1/show_minimize" 2>/dev/null || true)"
   prev_max="$(cat "$CFG/com.system76.CosmicTk/v1/show_maximize" 2>/dev/null || true)"
@@ -220,6 +220,16 @@ $USERJS_END
 EOF
 }
 
+# Newest saved copy of a profile's own userChrome.css. Revert moves the copy
+# back, so anything still here has not been restored yet.
+saved_userchrome() {
+  local f found=""
+  for f in "$BACKUP_ROOT"/window-controls-*/"firefox-$1-userChrome.css"; do
+    [ -f "$f" ] && found="$f"
+  done
+  printf '%s' "$found"
+}
+
 apply_firefox() {
   local profile f backup backup_root line
   : > "$FIREFOX_LIST"
@@ -232,6 +242,9 @@ apply_firefox() {
     if [ -f "$f" ] && ! grep -qF "$START" "$f"; then
       backup="$backup_root/firefox-$(basename "$profile")-userChrome.css"
       cp "$f" "$backup"
+    elif [ -f "$f" ]; then
+      # Already ours from an earlier apply: keep pointing at the user's file.
+      backup="$(saved_userchrome "$(basename "$profile")")"
     fi
     printf '%s|%s\n' "$f" "$backup" >> "$FIREFOX_LIST"
     cat > "$f" <<EOF
