@@ -56,20 +56,22 @@ install_sway() {
   backup_and_copy "$RICE/mako"  "$CFG/mako"
   backup_and_copy "$RICE/wofi"  "$CFG/wofi"
 
-  # Hybrid Intel+NVIDIA: force Intel AND pass --unsupported-gpu, or sway aborts
+  # Hybrid Intel+NVIDIA: use the non-NVIDIA card AND pass --unsupported-gpu, or sway aborts
   # with "Proprietary Nvidia drivers are NOT supported".
   # cosmic-greeter runs as its own user and only reads /usr/share/wayland-sessions,
   # so a ~/.local session file is ignored - write the system one (sudo).
+  sudo install -Dm755 "$RICE/bin/dream-os-sway" /usr/local/bin/dream-os-sway
   sudo tee /usr/share/wayland-sessions/dream-os-sway.desktop >/dev/null <<'EOF'
 [Desktop Entry]
 Name=Sway (Dream OS)
-Comment=Dream OS rice (Intel GPU + --unsupported-gpu for hybrid NVIDIA)
-Exec=env WLR_DRM_DEVICES=/dev/dri/card0 WLR_NO_HARDWARE_CURSORS=1 sway --unsupported-gpu
+Comment=Dream OS rice (hybrid NVIDIA aware)
+Exec=/usr/local/bin/dream-os-sway
 Type=Application
 DesktopNames=sway
 EOF
-  # Also make the stock "Sway" entry work.
-  sudo sed -i 's|^Exec=sway$|Exec=env WLR_DRM_DEVICES=/dev/dri/card0 WLR_NO_HARDWARE_CURSORS=1 sway --unsupported-gpu|' \
+  # Also make the stock "Sway" entry work, including one patched by an older
+  # version of this script.
+  sudo sed -i -E 's#^Exec=(sway|env WLR_DRM_DEVICES=.* sway --unsupported-gpu)$#Exec=/usr/local/bin/dream-os-sway#' \
     /usr/share/wayland-sessions/sway.desktop 2>/dev/null || true
 
   # Stop the packaged user services from starting over COSMIC: waybar would

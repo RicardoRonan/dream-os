@@ -41,7 +41,8 @@ APP_ID = "io.github.kvaynwahey.Ds4BatteryTray"
 DEFAULT_POLL_INTERVAL = 12
 POWER_SUPPLY_ROOT = "/sys/class/power_supply"
 LOW_BATTERY_THRESHOLD = 20  # percent
-CONTROLLER_MAC = "AC:FD:93:26:54:FC"  # paired Wireless Controller
+# Optional override; by default the paired controller is found through BlueZ.
+CONTROLLER_MAC = os.environ.get("DS4_CONTROLLER_MAC", "").strip().upper()
 DOCK_ICON_PX = 48  # dream-os dock icons are 48px (see scripts/appearance.sh)
 DEFAULT_DIAMETER = 5  # pin icon diameter: 5 of 10 where the dock is 48px = 24px
 
@@ -198,22 +199,42 @@ def poll_battery(verbose=False) -> BatteryReading:
         return reading
     return read_via_sysfs(verbose=verbose)
 
-def controller_connected(mac=CONTROLLER_MAC) -> bool:
-    """Return the BlueZ Connected state for the controller."""
+def _is_controller_name(name: str) -> bool:
+    # Exact match for the DS4/DualSense name: "Xbox Wireless Controller" is not one.
+    name = (name or "").strip().lower()
+    return name == "wireless controller" or "dualshock" in name or "dualsense" in name
+
+def find_controller(mac=CONTROLLER_MAC):
+    """Return (mac, connected) for the paired controller, or (None, False).
+
+    Asks BlueZ over D-Bus, so polling does not spawn a process. A connected
+    controller is preferred when several are paired.
+    """
     try:
-        result = subprocess.run(
-            ["bluetoothctl", "info", mac],
-            capture_output=True,
-            text=True,
-            timeout=5,
-        )
+        bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
+        (objects,) = bus.call_sync(
+            "org.bluez", "/", "org.freedesktop.DBus.ObjectManager",
+            "GetManagedObjects", None, None, Gio.DBusCallFlags.NO_AUTO_START,
+            5000, None,
+        ).unpack()
     except Exception:
-        return False
-    for line in result.stdout.splitlines():
-        key, sep, value = line.strip().partition(":")
-        if sep and key == "Connected":
-            return value.strip().lower() == "yes"
-    return False
+        return None, False
+    found = (None, False)
+    for interfaces in objects.values():
+        dev = interfaces.get("org.bluez.Device1")
+        if not dev:
+            continue
+        address = str(dev.get("Address", "")).upper()
+        if mac:
+            if address != mac:
+                continue
+        elif not dev.get("Paired") or not _is_controller_name(dev.get("Name")):
+            continue
+        if dev.get("Connected"):
+            return address, True
+        if found[0] is None:
+            found = (address, False)
+    return found
 
 # ----------------------------------------------------------------------
 # Settings (persistent)
@@ -302,7 +323,7 @@ class BatteryWindow(Gtk.Window):
         self.bound_label = Gtk.Label(
             label=f"Bound buttons ({len(BOUND_BUTTONS)}): " + ", ".join(BOUND_BUTTONS)
         )
-        self.bound_label.set_wrapped(True)
+        self.bound_label.set_line_wrap(True)
         vbox.pack_start(self.bound_label, False, False, 0)
 
         # Close button
@@ -463,7 +484,12 @@ class DS4BatteryTrayApp:
 
         # Bluetooth action state
         self._bt_busy = False
-        self.mac = CONTROLLER_MAC
+        self.mac = CONTROLLER_MAC or None
+        self._icon_cache = {}
+        # Re-render cached icons when the icon theme changes.
+        Gtk.IconTheme.get_default().connect(
+            "changed", lambda _theme: self._icon_cache.clear()
+        )
 
         # Pin icon diameter (5 of 10 by default; dock icons are 48px)
         self.diameter = self._read_diameter()
@@ -495,6 +521,9 @@ class DS4BatteryTrayApp:
         if self._read_diameter() >= 10:
             return icon_name
         size = self.diameter_px()
+        cached = self._icon_cache.get((icon_name, size))
+        if cached and os.path.exists(cached):
+            return cached
         try:
             pix = Gtk.IconTheme.get_default().load_icon(icon_name, size, 0)
         except Exception:
@@ -505,6 +534,7 @@ class DS4BatteryTrayApp:
                 os.makedirs(outdir, exist_ok=True)
                 path = os.path.join(outdir, f"{icon_name.replace('/', '_')}-{size}.png")
                 if pix.savev(path, "png", [], []):
+                    self._icon_cache[(icon_name, size)] = path
                     return path
             except Exception:
                 pass
@@ -516,7 +546,7 @@ class DS4BatteryTrayApp:
     def _poll_loop(self):
         while not self._stop_event.is_set():
             reading = poll_battery(verbose=self.verbose)
-            bt_connected = controller_connected(self.mac)
+            bt_connected = self._controller_connected()
             GLib.idle_add(self._apply_reading, reading, bt_connected)
             # Sleep with interval from settings (re‑read each cycle)
             interval = self.settings.get_int("interval", DEFAULT_POLL_INTERVAL)
@@ -524,8 +554,14 @@ class DS4BatteryTrayApp:
 
     def _do_poll(self):
         reading = poll_battery(verbose=self.verbose)
-        bt_connected = controller_connected(self.mac)
+        bt_connected = self._controller_connected()
         GLib.idle_add(self._apply_reading, reading, bt_connected)
+
+    def _controller_connected(self):
+        mac, connected = find_controller()
+        if mac:
+            self.mac = mac
+        return connected
 
     # ------------------------------------------------------------------
     # UI updates (main thread)
@@ -533,7 +569,7 @@ class DS4BatteryTrayApp:
     def _apply_reading(self, reading: BatteryReading, bt_connected=None):
         self.reading = reading
         if bt_connected is None:
-            bt_connected = controller_connected(self.mac)
+            bt_connected = self._controller_connected()
         self._update_bt_actions(bt_connected)
         # Update tray icon and label
         if reading.present and reading.percentage is not None:
@@ -664,6 +700,12 @@ class DS4BatteryTrayApp:
     def _bt_action(self, connect):
         if self._bt_busy:
             return
+        if not self.mac:
+            self._send_notification(
+                "No controller paired",
+                "Pair the DualShock 4 in Bluetooth settings first.",
+            )
+            return
         self._bt_busy = True
         self.connect_item.set_sensitive(False)
         self.disconnect_item.set_sensitive(False)
@@ -688,7 +730,7 @@ class DS4BatteryTrayApp:
             if self.verbose:
                 print(f"bluetoothctl {action} failed: {exc}", file=sys.stderr)
         time.sleep(1.5)
-        connected = controller_connected(self.mac)
+        connected = self._controller_connected()
         GLib.idle_add(self._bt_done, connect, connected)
 
     def _bt_done(self, connect, connected):

@@ -70,17 +70,15 @@ Config locations (sources under `rice/`):
 | `Super+V` | clipboard history (cliphist + wofi) |
 | `Print` | region screenshot to clipboard |
 | `Super+Shift+L` | lock (swaylock) |
+| `Super+Shift+C` | reload the Sway config |
 | `Super+Shift+E` | exit Sway |
 
 ### Hybrid-GPU note (Intel + NVIDIA)
 
 On a hybrid laptop sway aborts with **"Proprietary Nvidia drivers are NOT supported ... launch with
-`--unsupported-gpu`"**. The installer writes a system session file that forces the Intel card
-**and** passes that flag:
-
-```
-Exec=env WLR_DRM_DEVICES=/dev/dri/card0 WLR_NO_HARDWARE_CURSORS=1 sway --unsupported-gpu
-```
+`--unsupported-gpu`"**. The installer adds `/usr/local/bin/dream-os-sway`, which finds
+the non-NVIDIA card at login **and** passes that flag, and points the session files at it. Set
+`WLR_DRM_DEVICES` yourself to override the choice.
 
 **Important:** `cosmic-greeter` runs as its **own user** (`cosmic-greeter`, home
 `/var/lib/cosmic-greeter`) and only reads `/usr/share/wayland-sessions` — a session file in *your*

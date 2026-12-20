@@ -1,0 +1,22 @@
+#!/bin/sh
+# Dream OS - start Sway on a hybrid laptop.
+# DRM card numbers change between machines and kernels, so find the non-NVIDIA
+# card at login. Single-GPU machines keep Sway's own detection.
+other=""
+nvidia=""
+for dev in /sys/class/drm/card[0-9]*/device/vendor; do
+  [ -r "$dev" ] || continue
+  card="${dev%/device/vendor}"
+  card="${card##*/}"
+  case "$card" in *-*) continue ;; esac   # connectors such as card1-eDP-1
+  if [ "$(cat "$dev")" = 0x10de ]; then
+    nvidia="$card"
+  elif [ -z "$other" ]; then
+    other="$card"
+  fi
+done
+if [ -n "$nvidia" ] && [ -n "$other" ] && [ -z "${WLR_DRM_DEVICES:-}" ]; then
+  export WLR_DRM_DEVICES="/dev/dri/$other"
+fi
+export WLR_NO_HARDWARE_CURSORS="${WLR_NO_HARDWARE_CURSORS:-1}"
+exec sway --unsupported-gpu "$@"
