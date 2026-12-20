@@ -134,9 +134,8 @@ else
 fi
 
 # ---- mouse back/forward buttons --------------------------------------------
-# User service relays BTN_SIDE/BTN_EXTRA unchanged. Alt+Left/Alt+Right
-# injection is opt-in with DREAM_OS_MOUSE_INJECT_CHORDS=1.
-# Needs the input group for /dev/input and /dev/uinput.
+# Native by default, with no service. Alt+Left/Alt+Right injection is opt-in
+# with "just mouse-chords"; an earlier opt-in is kept.
 bash "$REPO/scripts/mouse-buttons.sh" || true
 
 pkill -x cosmic-panel 2>/dev/null || true

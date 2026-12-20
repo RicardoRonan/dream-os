@@ -45,7 +45,9 @@ cat > "$UD/dream-os-session-save.timer" <<'EOF'
 Description=Periodic Dream OS session snapshot
 
 [Timer]
-OnBootSec=2min
+# Not OnBootSec: that is already past at a late login, so the snapshot would
+# run at once and overwrite the list before session-restore reads it.
+OnActiveSec=5min
 OnUnitActiveSec=5min
 
 [Install]
@@ -53,11 +55,13 @@ WantedBy=timers.target
 EOF
 if command -v systemctl >/dev/null 2>&1; then
   systemctl --user daemon-reload 2>/dev/null || true
-  systemctl --user enable --now dream-os-session-save.timer 2>/dev/null \
+  # restart so an already running timer picks up changed settings
+  { systemctl --user enable dream-os-session-save.timer \
+      && systemctl --user restart dream-os-session-save.timer; } 2>/dev/null \
     || echo "WARN: could not enable the session-save timer (enable manually)"
 fi
 
 echo "Session persistence enabled."
-echo "  list : $LIST  (one app per line, edit freely)"
+echo "  list : $LIST  (one app per line; refreshed every 5 minutes from running apps)"
 echo "  save : session-save.sh   (snapshot now)"
 echo "  test : session-restore.sh"

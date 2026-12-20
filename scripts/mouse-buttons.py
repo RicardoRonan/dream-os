@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Dream OS - relay mouse side buttons without duplicating browser Back.
 
-The service relays the Lenovo Gaming Mouse through a virtual device. By default
-side buttons pass through unchanged, so Firefox and Chrome each perform one
-native Back or Forward. Set DREAM_OS_MOUSE_INJECT_CHORDS=1 to restore the old
-Alt+Left / Alt+Right injection for apps that ignore native mouse buttons.
+Firefox, Chrome and most apps handle the side buttons natively, so by default
+this exits without touching the mouse. Set DREAM_OS_MOUSE_INJECT_CHORDS=1 to
+relay the mouse through a virtual device and turn the side buttons into
+Alt+Left / Alt+Right for apps that ignore native mouse buttons.
 
 Runs as a systemd user service. Needs read access to /dev/input (the input
 group) and write access to /dev/uinput (the input group plus its ACL).
@@ -173,6 +173,11 @@ def run():
 
 
 if __name__ == "__main__":
+    if not INJECT_CHORDS:
+        # Relaying every motion event just to pass it through costs CPU and
+        # latency for no benefit.
+        log("chord injection is off; leaving the mouse to the system")
+        raise SystemExit(0)
     signal.signal(signal.SIGTERM, handle_stop)
     signal.signal(signal.SIGINT, handle_stop)
     try:
