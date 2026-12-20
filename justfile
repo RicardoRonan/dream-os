@@ -1,5 +1,9 @@
 set shell := ["bash", "-uc"]
 
+# Show available recipes (first, so a bare `just` never installs anything)
+default:
+    @just --list
+
 # Run every user-space phase
 install:
     bash install/01-theme.sh
@@ -11,6 +15,11 @@ install:
     bash install/07-shortcuts.sh
     bash install/08-session.sh
     bash install/09-power-icons.sh
+
+# Pull the latest version and refresh the parts you already have installed
+update:
+    git pull --ff-only
+    bash scripts/update.sh
 
 # Apply the Dream OS COSMIC theme (Dark Obsidian + Light Titan)
 theme:
@@ -61,9 +70,15 @@ window-controls-revert:
 corners:
     bash install/06-hotcorners.sh
 
-# Relay mouse back/forward buttons natively (needs the input group)
+# Set up mouse back/forward (native by default, keeps an earlier choice)
 mouse:
     bash scripts/mouse-buttons.sh
+
+# Send Alt+Left/Alt+Right from the side buttons (needs the input group)
+mouse-chords:
+    DREAM_OS_MOUSE_INJECT_CHORDS=1 bash scripts/mouse-buttons.sh
+mouse-chords-off:
+    DREAM_OS_MOUSE_INJECT_CHORDS=0 bash scripts/mouse-buttons.sh
 
 # Install or repair CosmicShot screenshot annotation
 cosmicshot:
@@ -84,11 +99,14 @@ ds4-off:
     bash scripts/ds4-battery-tray.sh remove
 
 # DS4 tray pin icon diameter (1-10 of the 48px dock icons; default 5 = 24px)
-ds4-diameter:
-    bash scripts/ds4-diameter.sh
+ds4-diameter N="5":
+    bash scripts/ds4-diameter.sh {{N}}
+
 # DS4 -> virtual Xbox 360 pad bridge (needs xboxdrv: sudo apt install -y xboxdrv)
 ds4-xboxdrv:
     bash scripts/ds4-xboxdrv.sh install
+ds4-xboxdrv-off:
+    bash scripts/ds4-xboxdrv.sh remove
 
 # App auto-updater (timer + run)
 app-updates:
@@ -239,7 +257,3 @@ migrate-step N:
 # List migrate wizard steps
 migrate-list:
     bash scripts/theme-wizard.sh --list
-
-# Show available recipes
-default:
-    @just --list

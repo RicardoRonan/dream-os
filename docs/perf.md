@@ -8,11 +8,11 @@ recomputed per frame.
 
 | Setting | Value | Why |
 |---------|-------|-----|
-| `frosted` (strength) | **ExtremelyLow** | cheapest visible blur |
+| `frosted` (strength) | **Low** | light blur at a modest cost |
 | `frosted_panel` | on | the dock glass (visible only when the dock shows) |
 | `frosted_system_interface` | **off** | the workspace overview / launcher blur the whole desktop each frame — the main lag source |
 | `frosted_applets` | **off** | popups don't need blur |
-| `frosted_windows` | **off** | floating COSMIC windows stay opaque |
+| `frosted_windows` | on | floating COSMIC windows are translucent |
 | `frosted_maximized_apps` | on | maximized COSMIC windows stay translucent |
 | Panel opacity | 1.0 | top bar is opaque (no blur needed) |
 | Dock opacity | 0.5 | translucent; shows the wallpaper through it |
@@ -39,8 +39,8 @@ Docker to socket activation. All changes are reversible:
 
 ```bash
 just boot-status
-sudo just boot-tune
-sudo just boot-tune-revert
+just boot-tune          # asks for sudo
+just boot-tune-revert
 ```
 
 `NetworkManager-wait-online` accounts for most of the final 8 seconds to
@@ -95,8 +95,13 @@ file or the Builder config for that one.
   the blur area. If large windows stutter, set `frosted_windows: false` and
   `frosted_maximized_apps: false` first; if the dock itself stutters, set
   `frosted_panel: false` and raise dock opacity to 0.85.
-- **GTK radius timer:** `dream-os-gtk-radius.timer` runs every two minutes and
-  exits immediately when the marked radius block is already present.
+- **Background timers:** `dream-os-appearance.timer` runs every two minutes and
+  also keeps the GTK override blocks in place; it writes nothing when all values
+  already match. `dream-os-gtk-radius.timer` only runs when that sync is off.
+- **Session snapshot:** every five minutes, with one process listing matched
+  against all desktop entries in a single pass.
+- **Mouse:** no relay runs by default. `just mouse-chords` passes every motion
+  event through Python, so enable it only for apps that need it.
 
 - **Applets are per-output.** With two monitors, each panel applet runs once per
   monitor (status area, clock, battery, etc.). That is normal, not a leak.

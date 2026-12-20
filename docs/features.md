@@ -35,20 +35,22 @@ instead of claiming the service started.
 
 ## Mouse back/forward buttons
 
-`scripts/mouse-buttons.sh` installs `dream-os-mouse-buttons.service`. It relays
-the Lenovo Gaming Mouse through a virtual device. Side buttons pass through
-unchanged by default, so Firefox and Chrome each perform one native Back or
-Forward instead of also receiving an injected `Alt+Left` or `Alt+Right`.
+Firefox, Chrome and most apps handle the side buttons natively, so Dream OS runs
+nothing by default. For an app that ignores them, turn the side buttons into key
+chords:
 
-For an app that ignores native mouse Back/Forward, set
-`DREAM_OS_MOUSE_INJECT_CHORDS=1` in the unit's `Environment=` line and restart
-the service. That restores the old mapping:
+```bash
+just mouse-chords       # on
+just mouse-chords-off   # off
+```
 
 - `BTN_SIDE` / `BTN_BACK` -> `Alt+Left` (back)
 - `BTN_EXTRA` / `BTN_FORWARD` -> `Alt+Right` (forward)
 
-Reading `/dev/input` and writing `/dev/uinput` need the `input` group, the same
-requirement as the three-finger gestures:
+This installs `dream-os-mouse-buttons.service`, which relays the whole mouse
+through a virtual device and uses some CPU while the mouse moves. It needs
+`python3-evdev` and the `input` group, the same requirement as the three-finger
+gestures:
 
 ```bash
 sudo usermod -aG input "$USER"
@@ -60,10 +62,13 @@ Log out and back in. The service starts automatically. Check it with:
 journalctl --user -u dream-os-mouse-buttons -f
 ```
 
-`python3-evdev` is required. If virtual device creation fails, the service logs
-a warning and leaves the native buttons active rather than disabling the mouse.
-If your mouse reports a different name, set `DREAM_OS_MOUSE_NAME` in the unit's
-`Environment=` line, or edit the default in `scripts/mouse-buttons.py`.
+If virtual device creation fails, the service logs a warning and leaves the
+native buttons active. It looks for a "Lenovo Gaming Mouse"; for another mouse,
+pass its name once and it is remembered:
+
+```bash
+DREAM_OS_MOUSE_NAME="My Mouse" just mouse-chords
+```
 
 ## Cursor consistency
 

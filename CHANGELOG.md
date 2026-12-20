@@ -17,13 +17,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The cursor stays Vimix.
 - **Rice flavour** scaffold (`rice/`): niri + DankMaterialShell (+ Matugen), running
   alongside COSMIC with Dank Greeter. See `rice/`.
-- Distro-detection library for the installer (`install/lib/distro.sh`) covering
-  apt, dnf, pacman and zypper.
 - Bundled fallback font (Inter) under `assets/fonts/`, installed to `~/.local/share/fonts`.
-- `screenshots/` gallery directory.
-- **Mouse back/forward buttons**: `scripts/mouse-buttons.sh` installs a user
+- **Update command**: `just update` pulls and refreshes the installed copies of
+  scripts and services. `docs/updating.md` covers installs, updates and every
+  optional feature.
+- **Mouse back/forward chords (optional)**: `just mouse-chords` installs a user
   service that maps `BTN_SIDE`/`BTN_BACK` to Alt+Left and
   `BTN_EXTRA`/`BTN_FORWARD` to Alt+Right. Needs the `input` group.
+- `just ds4-xboxdrv-off`, and a size argument for `just ds4-diameter`.
 - **Bluetooth SBC-XQ**: `scripts/bt-sbc-xq.sh` installs a user service that
   selects `a2dp-sink-sbc_xq` on any BlueZ card that offers it, at login and on
   reconnect. Standard SBC remains available for manual selection.
@@ -64,6 +65,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   controls. `just window-controls-revert` restores the previous values.
 
 ### Changed
+- Bare `just` lists the recipes instead of running the full install.
+- The mouse relay no longer runs by default. It passed every motion event
+  through Python only to send it on unchanged.
+- One background timer instead of two: the appearance sync also keeps the GTK
+  overrides in place.
+- The session snapshot matches all desktop entries in one pass instead of
+  starting several processes per entry.
+- The DS4 tray finds the paired controller through BlueZ instead of a fixed
+  address, and caches its rendered icons.
+- The Sway session finds the non-NVIDIA card at login instead of assuming
+  `card0`. `Super+Shift+C` reloads its config.
 - Adopted Cutefish's 8/10/12/14 px radius scale (windows and menus 14,
   cards 12) in the COSMIC theme exports, installer seeds and GTK CSS.
 - Documented launcher and App Library close as immediate. A 200ms fade-out
@@ -103,6 +115,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`pop-os/cosmic-panel#656`) in `docs/perf.md`.
 
 ### Fixed
+- `just uninstall` deleted the appearance backups, left timers enabled, kept the
+  patched compositor, launcher and App Library, and left settings pointing at a
+  deleted icon theme.
+- `just boot-tune-revert` stopped with "unknown: command not found" when a
+  service had been disabled before tuning. It also left the boot menu timeout
+  in an EFI variable that overrides `loader.conf`.
+- A login more than two minutes after boot could empty the saved session before
+  it was restored. An empty snapshot no longer replaces the list.
+- `just macos-revert` was undone by the sync timer within two minutes.
+- Applying the window controls twice and then reverting deleted a custom Firefox
+  `userChrome.css`.
+- Reinstalling the patched greeter overwrote the stock backup, and a patch that
+  did not apply was ignored.
+- `gtk.css` gained two blank lines every two minutes.
+- `just bt-autosuspend` never worked, as root or as a user.
+- `install/02-identity.sh` stopped when COSMIC had no wallpaper state yet, and
+  re-running it dropped the Qt and Intel GPU session settings.
+- The Inter fallback was overwritten by SF Pro Text even when that font was
+  missing, and used a family name the bundled font does not have.
+- Print did nothing until CosmicShot was installed by hand.
+- The SBC-XQ watcher stayed stopped after the audio server restarted.
+- `ds4-xboxdrv.sh remove` killed itself, "Show Battery Details" crashed the DS4
+  window, and a failed `just migrate-step` reported success.
+- Added `.gitattributes` so Windows checkouts keep LF line endings.
 - Window controls now resolve to the same thin glyphs in COSMIC, GTK and
   browsers. COSMIC symlinked both `gtk.css` files to one generated stylesheet,
   so shared CSS caused GTK3 parse errors and the GTK4 block overwrote GTK3.

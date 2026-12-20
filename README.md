@@ -7,14 +7,11 @@ Pure grayscale base (true black `#000` / true white `#FFF`), hairline borders, o
 color, and a curated set of OS-like features. User-space first: nothing touches the
 bootloader, kernel, or drivers.
 
-## Screenshots
+## Wallpapers
 
 | Obsidian (dark) | Titan (light) |
 |---|---|
-| ![Dark](screenshots/dark.png) | ![Light](screenshots/light.png) |
-
-> Gallery screenshots live in `screenshots/`. (dark, light, menu + launcher,
-> overview + app grid, settings + lock.)
+| ![Dark](assets/wallpapers/dream-os-dark.png) | ![Light](assets/wallpapers/dream-os-light.png) |
 
 ## Two flavours
 
@@ -48,14 +45,14 @@ See [`rice/README.md`](rice/README.md) for the rice.
 
 | Phase | Script | Contents |
 |-------|--------|----------|
-| 00 system | `install/00-system-apt.sh` | Papirus icons + grey folders, Vimix cursors, libinput-gestures, kdeconnect, ydotool |
+| 00 system | `install/00-system-apt.sh` | Papirus icons + grey folders, libinput-gestures, kdeconnect, ydotool, wl-clipboard |
 | 01 theme | `install/01-theme.sh` | Obsidian/Titan seeds + `.ron` import, density |
-| 02 identity | `install/02-identity.sh` | PNG wallpapers + blurred login backdrop, cursors, icons, bundled fonts |
+| 02 identity | `install/02-identity.sh` | PNG wallpapers + blurred login backdrop, Vimix cursors, icons, bundled fonts |
 | 03 desktop | `install/03-desktop.sh` | full-width top bar, clock right, 48px dock |
-| 04 features | `install/04-features.sh` | avatar Logo Menu, Quick Settings, Clip Keep, applets, gestures, mouse buttons, panel |
+| 04 features | `install/04-features.sh` | avatar Logo Menu, Quick Settings, Clip Keep, applets, gestures, panel |
 | 05 crossapp | `install/05-crossapp.sh` | GTK/Qt font + theme sync, Bluetooth SBC-XQ |
 | 06 hotcorners | `install/06-hotcorners.sh` | waycorner hot corners |
-| 07 shortcuts | `install/07-shortcuts.sh` | launcher, lock, window arrangement, screenshots |
+| 07 shortcuts | `install/07-shortcuts.sh` | launcher, lock, window arrangement, CosmicShot screenshots |
 | 08 session | `install/08-session.sh` | restore apps after login |
 | 09 icons | `install/09-power-icons.sh` | DreamOS icon overrides |
 | 10 uninstall | `install/10-uninstall.sh` | remove Dream OS user files |
@@ -81,6 +78,17 @@ just doctor
 # rice flavour (niri + DankMaterialShell)
 just rice
 ```
+
+## Installing updates and new features
+
+```bash
+git pull
+just update    # refreshes what you already have installed
+just doctor    # after logging out and back in
+```
+
+[docs/updating.md](docs/updating.md) lists every optional feature with its
+install and remove command, and the few steps `just update` leaves to you.
 
 ## Keyboard shortcuts
 
@@ -150,7 +158,9 @@ On the ThinkPad P15 Gen 1, `Insert`, `Home`, and `End` run
 ## Screenshots
 
 `Print` and `Super+Shift+S` open CosmicShot. Drag to select a region, then draw
-arrows, circles, underlines, text, blur, or crop. Run `just cosmicshot` to
+arrows, circles, underlines, text, blur, or crop. `install/07-shortcuts.sh`
+installs it when missing, and falls back to the stock screenshot tool if that
+fails. Run `just cosmicshot` to
 install or repair it. The panel tray stays disabled; set `COSMICSHOT_TRAY=1` to
 enable it.
 
@@ -179,7 +189,7 @@ toolkit values:
 ```bash
 just macos          # install WhiteSur icons if needed + apply the profile
 just appearance     # show the live values
-just macos-revert   # restore the last live backup
+just macos-revert   # restore the last live backup and stop the automatic sync
 ```
 
 `scripts/appearance.sh` is the single source of truth. It writes the COSMIC
@@ -206,15 +216,14 @@ just migrate-step 3   # run only step 3 (desktop / panel + dock)
 
 ```
 bootstrap.sh         entrypoint
-justfile             install / theme / migrate / macos / rice / uninstall / doctor / system
-install/             phased installers + lib/
+justfile             install / update / theme / migrate / macos / rice / uninstall / doctor / system
+install/             phased installers
 configs/cosmic/      Dream OS .ron theme exports (source of truth)
 configs/icons/       COSMIC app ID -> WhiteSur icon map
 scripts/             appearance, icon map, gtk radius, doctor, greeter
 assets/              wallpapers, icons, bundled fonts (Inter)
 rice/                niri + DankMaterialShell flavour
-screenshots/         README gallery
-docs/                design, features, fonts, perf, greeter, animations
+docs/                updating, design, features, fonts, perf, greeter, animations
 patches/             cosmic-greeter, launcher, and App Library patches (Pop)
 CHANGELOG.md
 ```

@@ -23,7 +23,7 @@ check "dark bg is #000000"  "grep -q '#000000FF' '$CFG/com.system76.CosmicTheme.
 check "light bg is #FFFFFF" "grep -q '#FFFFFFFF' '$CFG/com.system76.CosmicTheme.Light/v2/background'"
 
 echo "-- fonts --"
-check "SF Pro Text"         "fc-list | grep -qi 'SF Pro Text'"
+check "UI font (SF Pro Text or Inter)" "fc-list | grep -qiE 'SF Pro Text|Inter'"
 check "SF Mono"             "fc-list | grep -qi 'SF Mono'"
 check "JetBrains Mono (fallback)" "fc-list | grep -qi 'JetBrainsMono'"
 
@@ -66,7 +66,7 @@ check "Firefox light glyphs" "test -f $HOME/.local/share/icons/DreamOS-Monochrom
 check "min/max controls shown" "grep -qx true '$CFG/com.system76.CosmicTk/v1/show_minimize' && grep -qx true '$CFG/com.system76.CosmicTk/v1/show_maximize'"
 check "client-side decorations" "grep -qx ClientSide '$CFG/com.system76.CosmicComp/v1/decoration_preference'"
 check "button order" "gsettings get org.gnome.desktop.wm.preferences button-layout | grep -q ':minimize,maximize,close'"
-check "radius timer" "systemctl --user is-enabled dream-os-gtk-radius.timer"
+check "GTK override timer" "systemctl --user is-enabled dream-os-appearance.timer || systemctl --user is-enabled dream-os-gtk-radius.timer"
 check "appearance sync timer" "systemctl --user is-enabled dream-os-appearance.timer"
 check "appearance mode watcher" "systemctl --user is-enabled dream-os-appearance.path"
 check "GTK/Qt follows COSMIC mode" "bash $HOME/.local/share/dream-os/appearance.sh check-mode"
@@ -80,9 +80,12 @@ check "Quick Settings installed" "test -f $HOME/.local/share/flatpak/exports/sha
 check "libinput-gestures"   "command -v libinput-gestures"
 check "launcher animation" "test -x $HOME/.local/bin/cosmic-launcher && test -f $HOME/.local/share/dream-os/launcher-animation"
 check "App Library animation" "test -x $HOME/.local/bin/cosmic-app-library && test -f $HOME/.local/share/dream-os/app-library-animation"
-check "mouse buttons service" "systemctl --user is-enabled dream-os-mouse-buttons.service"
-check "mouse buttons relay" "grep -q 'UInput' '$HOME/.local/bin/dream-os-mouse-buttons'"
-check "python3-evdev"       "python3 -c 'import evdev'"
+if [ -f "$HOME/.config/systemd/user/dream-os-mouse-buttons.service" ]; then
+  # Only present after "just mouse-chords"; native buttons need nothing.
+  check "mouse chords service" "systemctl --user is-enabled dream-os-mouse-buttons.service"
+  check "python3-evdev"       "python3 -c 'import evdev'"
+fi
+check "screenshot key"      "! grep -q cosmicshot '$CFG/com.system76.CosmicSettings.Shortcuts/v1/custom' || test -x $HOME/.local/bin/cosmicshot"
 check "input group (mouse/gestures)" "id -nG $USER | grep -qw input"
 check "kdeconnect"          "command -v kdeconnect-cli"
 check "ydotool"             "command -v ydotool"
