@@ -3,9 +3,28 @@
 # User-space only. Backs up the previous custom bindings.
 set -euo pipefail
 
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DIR="$HOME/.config/cosmic/com.system76.CosmicSettings.Shortcuts/v1"
 mkdir -p "$DIR"
 [ -f "$DIR/custom" ] && cp -a "$DIR/custom" "$DIR/custom.bak.$(date +%Y%m%d-%H%M%S)"
+
+# Print needs CosmicShot. Install it when missing, and keep the stock
+# screenshot action if that fails so the key always does something.
+SHOT="$HOME/.local/bin/cosmicshot"
+if [ ! -x "$SHOT" ]; then
+  echo "Installing CosmicShot for the screenshot keys..."
+  bash "$REPO/scripts/install-cosmicshot.sh" || true
+fi
+if [ -x "$SHOT" ]; then
+  SHOT_KEYS="    (modifiers: [], key: \"Print\", description: Some(\"Screenshot + annotate\")): Spawn(\"$SHOT region\"),
+    (modifiers: [Super, Shift], key: \"s\", description: Some(\"Screenshot + annotate\")): Spawn(\"$SHOT region\"),
+    (modifiers: [Super, Shift, Alt], key: \"r\", description: Some(\"Record screen\")): Spawn(\"$SHOT record --target screen\"),"
+else
+  echo "WARN: CosmicShot is not installed; Print uses the stock screenshot tool." >&2
+  echo "      Fix it with: just cosmicshot && just shortcuts" >&2
+  SHOT_KEYS="    (modifiers: [], key: \"Print\"): System(Screenshot),
+    (modifiers: [Super, Shift], key: \"s\"): System(Screenshot),"
+fi
 
 cat > "$DIR/custom" <<EOF
 {
@@ -85,9 +104,7 @@ cat > "$DIR/custom" <<EOF
     (modifiers: [Alt], key: "space", description: Some("Hex dictation (toggle)")): Spawn("$HOME/.local/bin/hex-dictation-toggle"),
 
     // Media / hardware keys
-    (modifiers: [], key: "Print", description: Some("Screenshot + annotate")): Spawn("$HOME/.local/bin/cosmicshot region"),
-    (modifiers: [Super, Shift], key: "s", description: Some("Screenshot + annotate")): Spawn("$HOME/.local/bin/cosmicshot region"),
-    (modifiers: [Super, Shift, Alt], key: "r", description: Some("Record screen")): Spawn("$HOME/.local/bin/cosmicshot record --target screen"),
+$SHOT_KEYS
     (modifiers: [], key: "XF86AudioRaiseVolume"): System(VolumeRaise),
     (modifiers: [], key: "XF86AudioLowerVolume"): System(VolumeLower),
     (modifiers: [], key: "XF86AudioMute"): System(Mute),

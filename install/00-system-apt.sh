@@ -30,7 +30,7 @@ if ! apt-cache show papirus-folders >/dev/null 2>&1; then
   apt-get update || true
 fi
 
-for p in papirus-icon-theme papirus-folders kdeconnect ydotool libinput-tools; do
+for p in papirus-icon-theme papirus-folders kdeconnect ydotool libinput-tools wl-clipboard; do
   install_pkg "$p"
 done
 

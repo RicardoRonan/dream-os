@@ -51,7 +51,7 @@ done
 # image so the desktop stays sharp.
 STATE="$HOME/.local/state/cosmic/com.system76.CosmicBackground/v1"
 mkdir -p "$STATE"
-output="$(sed -n 's/^\[("\([^"]*\)".*/\1/p' "$STATE/wallpapers" 2>/dev/null | head -1)"
+output="$(sed -n 's/^\[("\([^"]*\)".*/\1/p' "$STATE/wallpapers" 2>/dev/null | head -1 || true)"
 [ -n "$output" ] || output="eDP-1"
 printf '[("%s", Path("%s"))]\n' "$output" "$BG/dream-os-login.png" > "$STATE/wallpapers"
 echo "Wallpaper installed -> $BG (dark + light + blurred login backdrop)."
@@ -75,26 +75,10 @@ if ! find_cursor >/dev/null; then
   fi
   rm -rf "$tmp"
 fi
-CURSOR_NAME="Vimix-cursors"
-if d="$(find_cursor)"; then CURSOR_NAME="$(basename "$d")"; fi
-bash "$REPO/scripts/cursor-sync.sh" "$CURSOR_NAME" || true
-
-# environment for Wayland clients (applies on next login)
-mkdir -p "$CFG/environment.d"
-cat > "$CFG/environment.d/dream-os.conf" <<EOF
-XCURSOR_THEME=$CURSOR_NAME
-XCURSOR_SIZE=24
-XCURSOR_PATH=$HOME/.icons:$HOME/.local/share/icons:/usr/share/icons:/usr/share/pixmaps
-EOF
-gsettings set org.gnome.desktop.interface cursor-theme "$CURSOR_NAME" 2>/dev/null || true
-gsettings set org.gnome.desktop.interface cursor-size 24 2>/dev/null || true
-# Xcursor fallback for Qt/legacy
-mkdir -p "$HOME/.icons/default"
-cat > "$HOME/.icons/default/index.theme" <<EOF
-[Icon Theme]
-Inherits=$CURSOR_NAME
-EOF
-echo "Cursor set to $CURSOR_NAME (log out/in to apply to all apps)."
+# appearance.sh owns the cursor, XCURSOR_* and session environment values, so
+# re-running this phase cannot drop the Qt or Intel GPU settings.
+bash "$REPO/scripts/appearance.sh" cursor
+echo "Cursor configured (log out/in to apply to all apps)."
 
 # ---- icons (Papirus) -------------------------------------------------------
 if [ -d /usr/share/icons/Papirus ]; then
@@ -152,9 +136,17 @@ if [ -d "$REPO/assets/fonts" ]; then
   fc-cache -f >/dev/null 2>&1 || true
 fi
 
-# UI font: keep SF Pro Text if present, otherwise Inter.
+# Ask fontconfig for the exact family. "fc-list | grep -q" is unreliable under
+# pipefail: grep exits early and the broken pipe reads as "not found".
+has_font() { [ -n "$(fc-list "$1" family 2>/dev/null)" ]; }
+
+# UI font: keep SF Pro Text if present, otherwise Inter. The bundled variable
+# font registers as "Inter Variable".
 UI_FONT="SF Pro Text"
-fc-list 2>/dev/null | grep -qi 'SF Pro Text' || UI_FONT="Inter"
+if ! has_font "$UI_FONT"; then
+  UI_FONT="Inter Variable"
+  has_font "Inter" && UI_FONT="Inter"
+fi
 cat > "$TK/interface_font" <<EOF
 (
     family: "$UI_FONT",
@@ -167,9 +159,9 @@ echo "Interface font: $UI_FONT."
 
 # Monospace: SF Mono if present, else JetBrains Mono NF, else system mono.
 MONO_FONT="monospace"
-if fc-list 2>/dev/null | grep -qi 'SF Mono'; then
+if has_font "SF Mono"; then
   MONO_FONT="SF Mono"
-elif fc-list 2>/dev/null | grep -qi 'JetBrainsMono Nerd'; then
+elif has_font "JetBrainsMono Nerd Font"; then
   MONO_FONT="JetBrainsMono Nerd Font"
 fi
 cat > "$TK/monospace_font" <<EOF

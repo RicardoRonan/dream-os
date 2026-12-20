@@ -42,7 +42,8 @@ EOF
 
   if command -v systemctl >/dev/null 2>&1 && systemctl --user show-environment >/dev/null 2>&1; then
     systemctl --user daemon-reload
-    systemctl --user enable --now ds4-xboxdrv.service
+    systemctl --user enable ds4-xboxdrv.service
+    systemctl --user restart ds4-xboxdrv.service
     say "ds4-xboxdrv installed and running."
   else
     say "ds4-xboxdrv installed; log in to start ds4-xboxdrv.service."
@@ -51,10 +52,12 @@ EOF
 }
 
 remove_unit() {
-  pkill -f ds4-xboxdrv.sh 2>/dev/null || true
   if command -v systemctl >/dev/null 2>&1 && systemctl --user show-environment >/dev/null 2>&1; then
     systemctl --user disable --now ds4-xboxdrv.service 2>/dev/null || true
   fi
+  # Catch a copy started by hand. Match the installed path only: the bare name
+  # also matches this script and would kill it mid-removal.
+  pkill -f -- "$BIN" 2>/dev/null || true
   rm -f "$UNIT" "$BIN"
   say "ds4-xboxdrv removed."
 }

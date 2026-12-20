@@ -21,7 +21,7 @@ apply_card() {
     inside && $1 == "Name:" { exit }
     inside { print }
   ')"
-  printf '%s\n' "$info" | grep -q 'a2dp-sink-sbc_xq:' || return 0
+  [[ "$info" == *a2dp-sink-sbc_xq:* ]] || return 0
   active="$(printf '%s\n' "$info" | sed -n 's/^[[:space:]]*Active Profile: //p' | head -1)"
   [ "$active" = "a2dp-sink-sbc_xq" ] && return 0
   if pactl set-card-profile "$card" a2dp-sink-sbc_xq 2>/dev/null; then
@@ -62,7 +62,9 @@ WantedBy=default.target
 EOF
   if command -v systemctl >/dev/null 2>&1 && systemctl --user show-environment >/dev/null 2>&1; then
     systemctl --user daemon-reload
-    systemctl --user enable --now dream-os-bt-sbc-xq.service
+    systemctl --user enable dream-os-bt-sbc-xq.service
+    # restart, not start: an update must replace the running copy
+    systemctl --user restart dream-os-bt-sbc-xq.service
     echo "bt-sbc-xq: service enabled"
   else
     echo "bt-sbc-xq: service installed; no user systemd session to start it"
@@ -70,12 +72,17 @@ EOF
 }
 
 watch() {
+  command -v pactl >/dev/null 2>&1 || { echo "bt-sbc-xq: pactl not found" >&2; exit 0; }
   apply_all
   while read -r line; do
     case "$line" in
       *"'new' on card"*) sleep 1; apply_all ;;
     esac
   done < <(pactl subscribe 2>/dev/null)
+  # The stream only ends when the audio server goes away. Fail so systemd
+  # (Restart=on-failure) brings the watcher back with the new server.
+  echo "bt-sbc-xq: lost the audio server; restarting" >&2
+  exit 1
 }
 
 case "${1:-}" in

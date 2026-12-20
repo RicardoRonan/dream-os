@@ -6,6 +6,7 @@
 # behaviour is restored by "remove".
 set -euo pipefail
 
+SELF="$(readlink -f "${BASH_SOURCE[0]}")"
 RULE="/etc/udev/rules.d/50-bluetooth-no-autosuspend.rules"
 VENDOR="8087"
 PRODUCT="0026"
@@ -51,11 +52,11 @@ remove_root() {
 
 as_root() {
   if [ "$(id -u)" -eq 0 ]; then
-    "$1"
+    bash "$SELF" "$1"
   elif command -v pkexec >/dev/null 2>&1; then
-    pkexec "$0" "$1"
+    pkexec /bin/bash "$SELF" "$1"
   else
-    die "run as root: sudo $0 $1"
+    die "run as root: sudo bash $SELF $1"
   fi
 }
 

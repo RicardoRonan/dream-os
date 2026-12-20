@@ -16,6 +16,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 YES=0
 STEP=""
+WIZARD_FAIL=0
 
 say()  { printf '%s\n' "$*"; }
 note() { printf '   %s\n' "$*"; }
@@ -60,7 +61,7 @@ list_steps() {
 
 run_step() {
   local n="$1"
-  local name cmd
+  local name cmd rc=0
   name="$(step_name "$n")"
   cmd="$(step_cmd "$n")"
   say ""
@@ -76,14 +77,15 @@ run_step() {
     fi
   fi
   note "running: $cmd"
-  if eval "$cmd"; then
+  eval "$cmd" || rc=$?
+  if [ "$rc" = 0 ]; then
     note "OK: $name"
   elif [ "$name" = "verify" ]; then
     # doctor marks advisory items (e.g. a missing optional font) as MISS;
     # the wizard is not a pass/fail gate on those.
     note "verify reported issues above (advisory)."
   else
-    printf '   FAILED: %s (exit %s)\n' "$name" "$?" >&2
+    printf '   FAILED: %s (exit %s)\n' "$name" "$rc" >&2
     WIZARD_FAIL=1
   fi
 }
@@ -124,10 +126,9 @@ say ""
 if [ -n "$STEP" ]; then
   [ "$STEP" -ge 1 ] && [ "$STEP" -le "$step_count" ] || { printf 'error: step must be 1-%s\n' "$step_count" >&2; exit 2; }
   run_step "$STEP"
-  exit 0
+  exit "$WIZARD_FAIL"
 fi
 
-WIZARD_FAIL=0
 for n in 1 2 3 4 5 6 7 8; do
   run_step "$n"
 done
