@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Dialog buttons**: GTK 3/4 and libadwaita confirmation buttons now match
+  COSMIC's dialogs: accent-filled pill for the primary action, red pill for
+  destructive actions, neutral pill for cancel and other choices. They follow
+  the accent and light/dark mode. Applied with the GTK overrides by
+  `just install`, `just macos`, `just crossapp` and `just update`.
 - **Cutefish-style lock and login screens**: `patches/cosmic-greeter-cutefish.patch`
   gives both a centered clock, avatar and password pill over a full-screen
   wallpaper with an adaptive scrim, power and session controls in the bottom

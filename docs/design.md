@@ -58,6 +58,21 @@ The radius scale is concentric, not one value everywhere:
 - `0` for the full-width top bar and for tiled, maximized and fullscreen windows.
 - `160px` (`radius_xl`) for pill controls.
 
+### Buttons
+
+Confirmation buttons are pills in every toolkit:
+
+- **Primary** (confirm, save, unlock): filled with the accent, accent text colour.
+- **Destructive** (delete, discard, shut down): filled with the destructive red.
+- **Secondary** (cancel and other dialog choices): a neutral fill, 10% of the
+  text colour.
+
+COSMIC's own dialogs (log out, restart, shut down, password prompts) draw these
+from the theme's accent and `radius_xl`. GTK 3/4 and libadwaita dialogs get the
+same look from the `dream-os-buttons` section of `configs/gtk/gtk-radius.css`,
+which uses the colours COSMIC exports to GTK, so they follow the accent and
+light/dark mode and are re-applied after COSMIC rewrites `gtk.css`.
+
 GTK apps do not read the COSMIC theme, so `configs/gtk/gtk-radius.css` is appended
 to `~/.config/gtk-{3,4}.0/gtk.css` by `scripts/gtk-radius.sh`. COSMIC rewrites
 those files whenever the theme or accent changes, so a systemd user timer

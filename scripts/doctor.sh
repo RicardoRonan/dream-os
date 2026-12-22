@@ -58,6 +58,7 @@ check "Status Hub installed" "test -f $HOME/.local/share/flatpak/exports/share/a
 check "Status Hub reads DS4 icon cache" "flatpak override --user --show io.github.marcelogomes90.cosmic-ext-applet-status-hub 2>/dev/null | grep -q '$HOME/.cache/dream-os/ds4-tray'"
 check "radius scale 8/10/12/14" "grep -q 'radius_xs: (8.0' '$CFG/com.system76.CosmicTheme.Dark/v2/corner_radii' && grep -q 'radius_l: (14.0' '$CFG/com.system76.CosmicTheme.Dark/v2/corner_radii'"
 check "GTK radius block" "grep -q 'dream-os-radius' $HOME/.config/gtk-4.0/gtk.css"
+check "GTK dialog buttons" "grep -q 'dream-os-buttons' $HOME/.config/gtk-4.0/gtk.css"
 check "GTK window-control block" "grep -q 'dream-os-controls' $HOME/.config/gtk-4.0/gtk.css"
 check "window-control icon theme" "test -f $HOME/.local/share/icons/DreamOS-Monochrome/index.theme"
 check "restore icon alias" "test -f $HOME/.local/share/icons/DreamOS-Monochrome/scalable/actions/view-restore-symbolic.svg"

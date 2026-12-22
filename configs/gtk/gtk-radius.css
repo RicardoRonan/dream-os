@@ -1,4 +1,4 @@
-/* Dream OS: Cutefish-style corners for GTK 3 and GTK 4 apps.
+/* Dream OS: Cutefish-style corners and dialog buttons for GTK 3 and GTK 4 apps.
    Loaded after COSMIC's generated gtk.css, which only defines colours.
    Tiled, maximized and fullscreen windows stay square. */
 
@@ -41,6 +41,57 @@ window.csd.fullscreen { border-radius: 0; }
 popover.background,
 popover > contents,
 popover.menu > contents { border-radius: 14px; }
+
+/* --- dialog and action buttons (dream-os-buttons) ---
+   Confirmation buttons match COSMIC's own dialogs: 160px pills, the accent
+   for the primary action, the destructive red for destructive actions, and a
+   neutral fill for the rest. Colours are the names COSMIC exports to GTK, so
+   they follow the accent and light/dark mode. */
+.dialog-action-area > button,
+.dialog-action-box button,
+.response-area > button {
+  min-height: 32px;
+  padding: 0 18px;
+  border-radius: 160px;
+  border: none;
+  box-shadow: none;
+  background-color: alpha(currentColor, 0.1);
+}
+button.suggested-action,
+.response-area > button.suggested {
+  border-radius: 160px;
+  border: none;
+  box-shadow: none;
+  background-color: @accent_bg_color;
+  color: @accent_fg_color;
+}
+button.destructive-action,
+.response-area > button.destructive {
+  border-radius: 160px;
+  border: none;
+  box-shadow: none;
+  background-color: @destructive_bg_color;
+  color: @destructive_fg_color;
+}
+.dialog-action-area > button:hover,
+.dialog-action-box button:hover,
+.response-area > button:hover,
+button.suggested-action:hover,
+button.destructive-action:hover {
+  background-image: linear-gradient(alpha(currentColor, 0.08), alpha(currentColor, 0.08));
+}
+.dialog-action-area > button:active,
+.dialog-action-box button:active,
+.response-area > button:active,
+button.suggested-action:active,
+button.destructive-action:active {
+  background-image: linear-gradient(alpha(currentColor, 0.16), alpha(currentColor, 0.16));
+}
+button.suggested-action:disabled,
+button.destructive-action:disabled,
+.response-area > button:disabled {
+  opacity: 0.5;
+}
 
 /* --- cards and boxed lists --- */
 .card,
