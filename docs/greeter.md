@@ -1,21 +1,28 @@
-# Centered login (greeter patch)
+# Cutefish-style lock and login screens
 
-COSMIC's greeter (`cosmic-greeter`) draws a **fixed** layout: a centered
-866px-wide panel containing a **row** of *clock + status + buttons* (left) and
-the *login block* (right). The login therefore sits ~200px right of screen
-center, and there is **no setting** to change it (the greeter config only stores
-`users` and `last_user`).
+Dream OS patches `cosmic-greeter` so the lock screen and the login greeter use
+the approved Cutefish-style **B** composition:
 
-Dream OS patches it to a **centered column**: clock/buttons on top, login below,
-both centered, in a compact 420px panel. See
-`patches/cosmic-greeter-center-login.patch`.
+- date and large clock at the top center;
+- avatar, display name, and password pill in a centered auth stack;
+- now-playing card above the bottom controls (lock screen only);
+- session and power controls in the bottom corners;
+- full-screen wallpaper with an adaptive dark scrim.
 
-Install it with `just lock-screen` and remove it with `just lock-screen-off`.
+The patch is `patches/cosmic-greeter-cutefish.patch`. It changes the layout
+(`src/locker.rs`, `src/greeter.rs`, `src/cutefish.rs`) and carries the lock
+screen fixes below; PAM, fingerprint, password fallback, keyring unlock, greetd
+IPC, session-lock protocol handling, on-screen keyboard, accessibility, and
+multi-monitor locking are untouched.
+
+Install it with `just lock-screen` (or `dream lock-screen build` and
+`sudo dream lock-screen install`), and remove it with `just lock-screen-off`
+(or `sudo dream lock-screen revert`).
 
 ## Lock screen fixes
 
-The same binary draws the lock screen, and the patch also fixes a way it can
-stop accepting both fingerprint and password until a restart (COSMIC 1.12.0):
+The patch also fixes a way the lock screen could stop accepting both
+fingerprint and password until a restart (COSMIC 1.12.0):
 
 1. After a password unlock the old password prompt, with what you typed, stayed
    in memory and showed again at the next lock until the fingerprint step began.
@@ -44,41 +51,60 @@ cosmic-session starts the lock screen again, still locked, with a fresh
 fingerprint and password prompt. Return with `Ctrl+Alt+F1` (or `F2`).
 `~/lock-screen.log` shows what went wrong.
 
-## Build
+## Use the CLI
 
 ```bash
-# toolchain (user-space)
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path
-export PATH="$HOME/.cargo/bin:$PATH"
-
-mkdir -p ~/.cache/dream-os/build && cd ~/.cache/dream-os/build
-git clone https://github.com/pop-os/cosmic-greeter.git
-cd cosmic-greeter
-git checkout d01786a            # must match the packaged version (epoch-1.12.0)
-
-# apply the patch
-git apply /path/to/dream-os/patches/cosmic-greeter-center-login.patch
-
-# build (long; pulls git deps)
-cargo build --release --locked
-# -> target/release/cosmic-greeter
+dream lock-screen build      # resolve the installed commit, patch, build
+dream lock-screen status     # installed source, marker, backup
+sudo dream lock-screen install   # back up + install atomically
+sudo dream lock-screen revert   # restore the stock binary
 ```
 
-Build deps that may be needed (root): `pkg-config libxkbcommon-dev libwayland-dev
-libpam0g-dev libssl-dev libdbus-1-dev libudev-dev cmake`.
+`build` resolves the source commit from the installed `cosmic-greeter` package
+and fails if the patch does not apply. `install` requires root, backs up
+`/usr/bin/cosmic-greeter` to `/usr/bin/cosmic-greeter.dream-os.bak`, stages the
+new binary, and renames it into place. It never restarts the display manager.
 
-## Install (with rollback)
-
-`scripts/greeter-center.sh {build|install|rollback}` does all of this and never
-overwrites the stock backup with a patched binary. By hand:
+The running desktop session keeps its `cosmic-greeter` lock client in memory,
+so replacing `/usr/bin/cosmic-greeter` does not change the lock screen until
+that process restarts. After installing, log out and back in, or restart the
+session process (cosmic-session restarts it automatically):
 
 ```bash
-sudo cp /usr/bin/cosmic-greeter /usr/bin/cosmic-greeter.dream-os.bak
-sudo install -m 755 target/release/cosmic-greeter /usr/bin/cosmic-greeter
+pkill -TERM -u "$USER" -x cosmic-greeter
 ```
 
-Then **log out to test**. If the greeter fails, switch to a TTY (Ctrl+Alt+F3),
-log in, and restore:
+The login screen applies after logout or reboot. The media card exists only on
+the lock screen because the login greeter has no user session bus.
+
+## Build dependencies
+
+`dream lock-screen build` runs `cargo build --release --locked` in
+`~/.cache/dream-os/cosmic-greeter`. That build needs the greeter's native
+development headers. On this COSMIC 1.12 host the tested set is:
+
+```bash
+sudo apt install \
+  libxkbcommon-dev libwayland-dev wayland-protocols libdbus-1-dev \
+  libfontconfig-dev libfreetype-dev libexpat1-dev libglib2.0-dev \
+  libpam0g-dev libseat-dev libdisplay-info-dev libegl-dev libgles-dev \
+  libudev-dev libgbm-dev libdrm-dev libinput-dev libdav1d-dev \
+  libclang-dev
+```
+
+The installed `cosmic-greeter` is 1.12.0 at commit `d01786a`; the registry
+entry is tested against that version. A COSMIC upgrade changes the commit and
+makes `build` fail closed until the patch is rebased.
+
+## Install and rollback
+
+```bash
+dream lock-screen build
+sudo dream lock-screen install
+```
+
+If the lock or login screen is broken, switch to a TTY (`Ctrl+Alt+F3`), log in,
+and restore the backup:
 
 ```bash
 sudo install -m 755 /usr/bin/cosmic-greeter.dream-os.bak /usr/bin/cosmic-greeter
@@ -86,16 +112,35 @@ sudo install -m 755 /usr/bin/cosmic-greeter.dream-os.bak /usr/bin/cosmic-greeter
 sudo apt install --reinstall cosmic-greeter
 ```
 
+`dream lock-screen revert` restores the same backup and removes the Dream OS
+marker, but leaves the display manager running.
+
+## Scrim and media notes
+
+- Wallpaper samples are decoded off the UI thread. Dark wallpapers get a
+  lighter veil; light wallpapers get a stronger one so white text stays
+  readable.
+- If sampling fails, that output uses a fixed dark veil.
+- The lock-screen media card discovers `org.mpris.MediaPlayer2.*` players,
+  prefers a playing player, then a paused one, and hides itself when no player
+  has metadata.
+- Album art is cached until the art path changes. Previous/play-pause/next are
+  shown only when the player advertises the capability.
+- Media failures never delay authentication.
+
+## Shell script
+
+`scripts/greeter-center.sh {build|install|rollback}` (what `just lock-screen` and
+`just lock-screen-off` run) builds the same Cutefish patch without the Rust
+control plane. It is pinned to COSMIC 1.12.0 (`d01786a`): `build` and `install`
+stop unless the installed `cosmic-greeter` package matches `VERSION`, and
+`rollback` refuses to restore a 1.12 backup after apt has installed a newer
+greeter. After a COSMIC upgrade, rebase the patch and update `COMMIT` and
+`VERSION` in the script; `dream lock-screen` resolves the commit itself.
+
 ## Caveats
 
-- The same binary draws the **lock screen**. A build from another COSMIC
-  release puts an older or newer lock screen on your desktop, so
-  `greeter-center.sh build` and `install` stop unless the installed
-  `cosmic-greeter` package matches `VERSION` in the script.
-- The running session keeps its lock screen process in memory. After
-  `install`, log out and back in before testing the lock screen.
-- Overwritten by COSMIC updates. Re-apply after upgrading (re-pin `COMMIT` and
-  `VERSION` in `scripts/greeter-center.sh` to the new release tag).
-- The greeter also cannot be translucent yet (upstream TODO) — frosted glass may
-  not show on the *greeter*, only on the lock screen / launcher / overview.
-- Tracked per COSMIC version; the patch targets the `greeter.rs` view layout.
+- COSMIC updates replace `/usr/bin/cosmic-greeter`. Rebuild and reinstall after
+  upgrading.
+- The running session keeps its lock screen in memory. After installing, log
+  out and back in before testing the lock screen.

@@ -344,6 +344,10 @@ strip_userjs_block() {
 
 revert() {
   [ -f "$STATE" ] || { echo "window-controls: no state file, nothing to revert" >&2; exit 1; }
+  if [ "$(head -c1 "$STATE")" = "{" ]; then
+    echo "window-controls: these were applied by the Rust tool; run: dream window-controls revert" >&2
+    exit 1
+  fi
   local f value
   # shellcheck disable=SC1090
   . "$STATE"

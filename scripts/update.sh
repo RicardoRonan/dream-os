@@ -22,6 +22,16 @@ run() { # run <label> <command...>
 }
 enabled() { systemctl --user is-enabled "$1" >/dev/null 2>&1; }
 
+# The Rust control plane, when installed with `just install-binary`.
+if [ -x "$HOME/.local/bin/dream" ]; then
+  if command -v cargo >/dev/null 2>&1 || [ -x "$HOME/.cargo/bin/cargo" ]; then
+    run "dream control plane" env PATH="$HOME/.cargo/bin:$PATH" \
+      cargo install --path "$ROOT/crates/dream-cli" --root "$HOME/.local" --locked
+  else
+    say "Skipping the dream binary: cargo is not installed"
+  fi
+fi
+
 # Older installs bound Super+L, Super+Escape and Super+Ctrl+Q to
 # ~/.local/bin/lock (swaylock-fprintd), which Dream OS no longer ships or
 # supports. Point only those bindings at the stock COSMIC lock screen.

@@ -12,6 +12,10 @@ Step 1 (once, needs sudo):
   sudo bash $REPO/install/00-system-apt.sh
 
 Step 2 (user-space, no sudo): this script
+
+Rust control plane (optional, recommended):
+  cd $REPO && just build && just install-binary
+  dream --repo $REPO install all
 EOF
 
 read -r -p "Run user-space phases now? [y/N] " ans

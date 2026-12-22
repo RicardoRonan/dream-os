@@ -8,6 +8,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Cutefish-style lock and login screens**: `patches/cosmic-greeter-cutefish.patch`
+  gives both a centered clock, avatar and password pill over a full-screen
+  wallpaper with an adaptive scrim, power and session controls in the bottom
+  corners, and a now-playing card on the lock screen. Build and install with
+  `just lock-screen` or `dream lock-screen`; it replaces the centered-login
+  patch and carries the lock screen fixes.
+- **Rust control plane (`dream`)**: a new workspace (`dream-core`, `dream-cli`,
+  `dream-services`) replaces the custom Bash/Python logic with typed config
+  rendering, atomic writes, manifest backups/reverts, dynamic COSMIC version
+  discovery, RON preservation, and a temporary-home test suite. Services now
+  include the mouse relay, DS4 tray, SBC-XQ watcher, dock aliases, session
+  persistence, MPRIS media keys, and HDMI resume.
+- **Version-aware patch registry** (`patches/registry.toml`): resolves the
+  installed COSMIC commit, stages builds atomically, and fails before replacing
+  a running binary when a patch does not apply. The old scripts remain as a
+  fallback while the patch set is rebased.
+- **Rust install phases**: `dream install theme|identity|desktop|features|
+  crossapp|hotcorners|shortcuts|session|icons|all`, with `--dry-run` and a
+  generated install manifest for `dream uninstall`.
+- **`docs/rust.md`** and CI (fmt, clippy, tests, release build).
 - **macOS-structure profile**: `scripts/appearance.sh` applies one set of
   geometry, type, icon and cursor values to COSMIC, CosmicTk, the panel, the
   dock, GTK 3/4, Flatpak and gsettings. Apply with `just macos`, revert with
@@ -66,6 +86,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   controls. `just window-controls-revert` restores the previous values.
 
 ### Changed
+- The Rust appearance path merges unknown panel applets and user shortcuts
+  instead of replacing the whole list, and discovers COSMIC config/profiles by
+  version instead of hardcoding `v1`/`v2`.
+- The DS4 tray is now a pure-Rust StatusNotifierItem using `ksni`/`zbus`; it
+  removes the GTK3, PyGObject, AppIndicator, and GSettings schema dependencies.
+- The mouse relay is a pure-Rust `evdev` service; `python3-evdev` is no longer
+  required by the Dream OS services.
+- `dream services install` manages the mouse, DS4, SBC-XQ, dock, HDMI, and
+  appearance/GTK sync units.
 - Bare `just` lists the recipes instead of running the full install.
 - The mouse relay no longer runs by default. It passed every motion event
   through Python only to send it on unchanged.
@@ -147,6 +176,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and `panel-handle.sh` accepts versions with a Debian epoch.
 - Mouse Forward sends Left Alt+Right, so it works where Right Alt is AltGr.
 - DS4 Xbox bridge: the D-pad is mapped.
+- **Rust window buttons**: `dream window-controls` and `dream install` now write
+  the icon-theme override, so the appearance sync no longer swaps the custom
+  buttons back to plain DreamOS. The button theme inherits the previous icon
+  theme, light mode uses dark-grey glyphs, the GTK block is written only while
+  the controls are on, and revert removes the state and restores the override.
+- `dream lock-screen revert` stages and renames the backup instead of copying
+  over the running greeter, which failed with "Text file busy".
+- `just update` rebuilds the `dream` binary when it is installed.
 - **Lock screen**: the bottom-left hot corner no longer locks the session. It
   fired while reaching for the corner, and after unlocking the pointer was still
   there, so the screen locked again at once. Lock with `Super+L`.

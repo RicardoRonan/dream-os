@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Dream OS - build / install / rollback the patched greeter: centered login and
-# lock screen, plus lock screen fixes so a stale prompt cannot leave the lock
-# screen ignoring both fingerprint and password.
+# Dream OS - build / install / rollback the patched greeter: the Cutefish-style
+# login and lock screens, plus lock screen fixes so a stale prompt cannot leave
+# the lock screen ignoring both fingerprint and password.
+# `dream lock-screen` builds the same patch from the Rust control plane.
 #   scripts/greeter-center.sh build     # compile (user-space, long)
 #   scripts/greeter-center.sh install   # back up + install (needs sudo)
 #   scripts/greeter-center.sh rollback  # restore the original binary (needs sudo)
@@ -15,7 +16,7 @@ REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BUILD="$HOME/.cache/dream-os/build/cosmic-greeter"
 COMMIT="d01786a53f82e1f1ad1fa9ca1634f0a4906fd84c"   # tag epoch-1.12.0
 VERSION="1.12.0"
-PATCH="$REPO/patches/cosmic-greeter-center-login.patch"
+PATCH="$REPO/patches/cosmic-greeter-cutefish.patch"
 BAK="/usr/bin/cosmic-greeter.dream-os.bak"
 
 check_version() {

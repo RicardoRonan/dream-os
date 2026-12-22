@@ -70,6 +70,11 @@ pass its name once and it is remembered:
 DREAM_OS_MOUSE_NAME="My Mouse" just mouse-chords
 ```
 
+The Rust control plane has its own relay: `dream services install` installs
+`dream-os-mouse.service`, which needs no `python3-evdev`. Side buttons pass
+through unchanged unless `DREAM_OS_MOUSE_INJECT_CHORDS=1` is set in its
+`Environment=` line. Use one relay or the other, not both.
+
 ## Cursor consistency
 
 `scripts/cursor-sync.sh` exposes `Vimix-cursors` under `~/.icons` because
