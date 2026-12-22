@@ -3,17 +3,46 @@
 Run everything from the repo folder, as your normal user. Only commands that
 start with `sudo` need root. `just` on its own lists every recipe.
 
+## Install just
+
+Every command here runs through `just`. A fresh Pop!_OS install does not have
+it. Check with `just --version`; if it is missing:
+
+```bash
+sudo apt install -y just
+```
+
+If apt has no `just` package (Pop!_OS 22.04 and older), install it for your
+user. Open a new terminal afterwards, or add `~/.local/bin` to your `PATH`:
+
+```bash
+curl --proto '=https' --tlsv1.2 -sSf https://just.systems/install.sh | bash -s -- --to ~/.local/bin
+```
+
+`sudo bash install/00-system-apt.sh` installs `just` as well, so on a new
+install you can run that first and then use `just` straight away.
+
 ## New install
 
 ```bash
+sudo apt install -y git just         # if they are missing
 git clone https://github.com/RicardoRonan/dream-os
 cd dream-os
 sudo bash install/00-system-apt.sh   # system packages, once
 just install                         # all user-space phases
 ```
 
-Log out and back in, then run `just doctor`. Without `just`, use
-`bash bootstrap.sh` instead of `just install`.
+Log out and back in, then run `just doctor`.
+
+Without `just`, the same steps run directly:
+
+| Instead of | Run |
+|---|---|
+| `just install` | `bash bootstrap.sh` |
+| `just update` | `git pull --ff-only && bash scripts/update.sh` |
+| `just doctor` | `bash scripts/doctor.sh` |
+| `just window-controls` | `bash scripts/window-controls.sh apply` |
+| `just lock-screen` | `bash scripts/greeter-center.sh build && bash scripts/greeter-center.sh install` |
 
 ## Update an existing install
 

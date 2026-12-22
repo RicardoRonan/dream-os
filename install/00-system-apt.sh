@@ -22,6 +22,16 @@ install_pkg() {
   fi
 }
 
+# git and just run everything else (`just install`, `just update`). just is in
+# Ubuntu 24.04's universe repository; older releases do not package it.
+for p in git just; do
+  install_pkg "$p"
+done
+if ! command -v just >/dev/null 2>&1; then
+  echo "WARN: just is not available from apt on this release. Install it for your user with:"
+  echo "  curl --proto '=https' --tlsv1.2 -sSf https://just.systems/install.sh | bash -s -- --to ~/.local/bin"
+fi
+
 # papirus-folders lives in the Papirus PPA on noble; add it if absent.
 if ! apt-cache show papirus-folders >/dev/null 2>&1; then
   echo "Adding Papirus PPA..."

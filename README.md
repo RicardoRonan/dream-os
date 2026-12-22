@@ -88,8 +88,25 @@ dream services install        # mouse, DS4, Bluetooth, dock, HDMI, sync timers
 
 ## Usage
 
+Dream OS runs through [`just`](https://just.systems). A fresh Pop!_OS install
+does not include it; check with `just --version`, and if it is missing:
+
 ```bash
-# 1. system packages (once, needs sudo)
+sudo apt install -y just
+```
+
+On a release whose apt has no `just` package (Pop!_OS 22.04 and older), install
+it for your user instead, and make sure `~/.local/bin` is on your `PATH`:
+
+```bash
+curl --proto '=https' --tlsv1.2 -sSf https://just.systems/install.sh | bash -s -- --to ~/.local/bin
+```
+
+`install/00-system-apt.sh` also installs `just`, so step 1 below covers it too.
+[docs/updating.md](docs/updating.md#new-install) lists the commands to use without `just`.
+
+```bash
+# 1. system packages (once, needs sudo; includes just)
 sudo bash install/00-system-apt.sh
 
 # 2. user-space phases

@@ -184,6 +184,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `dream lock-screen revert` stages and renames the backup instead of copying
   over the running greeter, which failed with "Text file busy".
 - `just update` rebuilds the `dream` binary when it is installed.
+- **Install**: `install/00-system-apt.sh` installs `just` and `git`, the README
+  and `docs/updating.md` explain how to get `just` on a fresh Pop!_OS (apt, or
+  its installer where apt has none) and list the commands to use without it,
+  and `bootstrap.sh` warns when `just` is missing.
 - **Lock screen**: the bottom-left hot corner no longer locks the session. It
   fired while reaching for the corner, and after unlocking the pointer was still
   there, so the screen locked again at once. Lock with `Super+L`.
