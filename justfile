@@ -57,7 +57,6 @@ install:
     bash install/05-crossapp.sh
     bash install/06-hotcorners.sh
     bash install/07-shortcuts.sh
-    bash install/08-session.sh
     bash install/09-power-icons.sh
     bash scripts/window-controls.sh apply
 
@@ -242,10 +241,6 @@ compositor-corners-off:
 # Keyboard shortcuts (Super+Space launcher, lock, window arrangement)
 shortcuts:
     bash install/07-shortcuts.sh
-
-# Session persistence (restore apps after login)
-session:
-    bash install/08-session.sh
 
 # Clearer power/session icons
 icons:

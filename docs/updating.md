@@ -55,7 +55,7 @@ just update
 ```
 
 After that, `just update` does both. It refreshes the services you already have
-(appearance sync, GTK overrides, Bluetooth audio, session restore, mouse, DS4)
+(appearance sync, GTK overrides, Bluetooth audio, mouse, DS4)
 and does not touch your panel layout, shortcuts or colours. The exception is
 the lock screen: lock keys that still call the removed swaylock script are
 switched to the stock COSMIC lock screen (the old file is kept as

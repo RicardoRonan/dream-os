@@ -54,7 +54,6 @@ See [`rice/README.md`](rice/README.md) for the rice.
 | 05 crossapp | `install/05-crossapp.sh` | GTK/Qt font + theme sync, Bluetooth SBC-XQ |
 | 06 hotcorners | `install/06-hotcorners.sh` | waycorner hot corners |
 | 07 shortcuts | `install/07-shortcuts.sh` | launcher, lock, window arrangement, CosmicShot screenshots |
-| 08 session | `install/08-session.sh` | restore apps after login |
 | 09 icons | `install/09-power-icons.sh` | DreamOS icon overrides |
 | 10 uninstall | `install/10-uninstall.sh` | remove Dream OS user files |
 

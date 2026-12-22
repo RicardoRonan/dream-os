@@ -63,9 +63,6 @@ fi
 if [ -f "$HOME/.local/share/dream-os/window-controls.state" ]; then
   run "window buttons" bash "$ROOT/scripts/window-controls.sh" apply
 fi
-if [ -f "$UNITS/dream-os-session-save.timer" ]; then
-  run "session restore" bash "$ROOT/install/08-session.sh"
-fi
 if [ -f "$UNITS/dream-os-mouse-buttons.service" ]; then
   run "mouse buttons" bash "$ROOT/scripts/mouse-buttons.sh"
 fi

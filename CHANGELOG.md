@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+- Session persistence (systemd timer + login autostart that saved and
+  relaunched running apps).
+
 ### Added
 - **Dialog buttons**: GTK 3/4 and libadwaita confirmation buttons now match
   COSMIC's dialogs: accent-filled pill for the primary action, red pill for
@@ -299,8 +303,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Features**: Logo Menu (hamburger icon) with launcher + power actions; clipboard
   history (Super+V); hot corners (waycorner); 3-finger gestures (libinput-gestures);
   utility applets (caffeine, privacy, sysinfo, pomodoro).
-- **Session persistence**: systemd timer snapshots running apps; autostart restores
-  them at login (`~/.config/dream-os/session-apps`).
 - **Shortcuts**: Super+L locks; full window-arrangement set (Super+arrows, Shift+arrows,
   M/G/Y/X, workspaces 1-9).
 - **Cross-app sync**: GTK font/cursor/icon settings; Qt platform theme; COSMIC

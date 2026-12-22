@@ -19,8 +19,7 @@ fi
 # systemctl refuses to disable a unit whose file is already gone, which leaves
 # it running with a dangling symlink.
 if command -v systemctl >/dev/null 2>&1; then
-  for unit in dream-os-session-save.timer \
-              dream-os-appearance.timer dream-os-appearance.path \
+  for unit in dream-os-appearance.timer dream-os-appearance.path \
               dream-os-gtk-radius.timer dream-os-gtk-radius.path \
               dream-os-mouse-buttons.service dream-os-bt-sbc-xq.service; do
     systemctl --user disable --now "$unit" 2>/dev/null || true
@@ -30,8 +29,7 @@ fi
 bash "$ROOT/scripts/gtk-radius.sh" remove 2>/dev/null || true
 
 # ---- files -----------------------------------------------------------------
-rm -fv "$UNITS/dream-os-session-save.service" "$UNITS/dream-os-session-save.timer" \
-       "$UNITS/dream-os-gtk-radius.service" "$UNITS/dream-os-gtk-radius.timer" \
+rm -fv "$UNITS/dream-os-gtk-radius.service" "$UNITS/dream-os-gtk-radius.timer" \
        "$UNITS/dream-os-gtk-radius.path" \
        "$UNITS/dream-os-appearance.service" "$UNITS/dream-os-appearance.timer" \
        "$UNITS/dream-os-appearance.path" \
@@ -41,12 +39,10 @@ if command -v systemctl >/dev/null 2>&1; then
 fi
 
 # Keep ~/.config/dream-os/backups: those are the user's own files.
-rm -fv "$HOME/.config/dream-os/session-apps"
 rmdir "$HOME/.config/dream-os" 2>/dev/null || true
 rm -rfv "$STATE_DIR"
 
-rm -fv "$HOME/.local/bin/session-save.sh" "$HOME/.local/bin/session-restore.sh" \
-       "$HOME/.local/bin/waycorner" "$HOME/.local/bin/dream-os-mouse-buttons" \
+rm -fv "$HOME/.local/bin/waycorner" "$HOME/.local/bin/dream-os-mouse-buttons" \
        "$HOME/.local/bin/dream-os-bt-sbc-xq"
 # Locally patched COSMIC binaries shadow the packaged ones, so leaving any
 # behind would pin an old compositor or panel across system updates.
@@ -55,7 +51,6 @@ rm -fv "$HOME/.local/bin/cosmic-panel" "$HOME/.local/bin/cosmic-comp" \
 rm -rfv "$HOME/.config/waycorner" "$HOME/.local/share/icons/DreamOS" \
         "$HOME/.local/share/icons/DreamOS-Monochrome"
 rm -fv "$HOME/.config/environment.d/dream-os.conf" \
-       "$HOME/.config/autostart/dream-os-session.desktop" \
        "$HOME/.config/autostart/waycorner.desktop"
 
 # ---- do not leave settings pointing at the deleted icon theme --------------
