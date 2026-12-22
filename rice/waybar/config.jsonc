@@ -19,32 +19,33 @@
 
   "clock": {
     "format": "{:%a %d %b  %H:%M:%S}",
+    "interval": 1,
     "tooltip-format": "<tt>{calendar}</tt>"
   },
 
   "pulseaudio": {
     "format": "{icon} {volume}%",
-    "format-muted": "",
-    "format-icons": ["", "", ""],
+    "format-muted": "󰖁 muted",
+    "format-icons": ["󰕿", "󰖀", "󰕾"],
     "on-click": "pavucontrol"
   },
 
   "network": {
-    "format-wifi": "  {essid}",
-    "format-ethernet": "  {ifname}",
-    "format-disconnected": "  offline",
+    "format-wifi": "󰖩  {essid}",
+    "format-ethernet": "󰈀  {ifname}",
+    "format-disconnected": "󰖪  offline",
     "on-click": "nm-connection-editor"
   },
 
   "bluetooth": {
-    "format": "  {status}",
-    "format-disabled": "  off",
+    "format": "󰂯  {status}",
+    "format-disabled": "󰂲  off",
     "on-click": "blueman-manager"
   },
 
   "battery": {
     "format": "{icon} {capacity}%",
-    "format-icons": ["", "", "", "", ""],
+    "format-icons": ["", "", "", "", ""],
     "states": { "warning": 30, "critical": 15 }
   },
 

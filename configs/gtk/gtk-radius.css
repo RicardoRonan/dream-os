@@ -4,6 +4,13 @@
 
 /* --- GTK 3 window frame --- */
 decoration { border-radius: 14px; }
+.tiled decoration,
+.tiled-top decoration,
+.tiled-left decoration,
+.tiled-right decoration,
+.tiled-bottom decoration,
+.maximized decoration,
+.fullscreen decoration { border-radius: 0; }
 .background .titlebar,
 .background .titlebar:backdrop {
   border-top-left-radius: 14px;

@@ -34,7 +34,7 @@ layout {
 
 binds {
     // Apps
-    Mod+Return { spawn "ghostty"; }
+    Mod+Return { spawn "kitty"; }
     Mod+D { spawn "dms" "ipc" "call" "launcher" "toggle"; }   // verify DMS IPC verb
     Mod+E { spawn "cosmic-files"; }
 

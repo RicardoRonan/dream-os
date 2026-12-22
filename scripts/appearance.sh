@@ -197,7 +197,10 @@ backup() {
   for k in font-name monospace-font-name icon-theme cursor-theme cursor-size gtk-theme color-scheme; do
     gsettings get "org.gnome.desktop.interface" "$k" > "$dir/gsettings-$k.txt" 2>/dev/null || true
   done
-  ln -sfn "$dir" "$BACKUP_ROOT/latest"
+  # `latest` is what revert restores. Keep pointing it at the state from
+  # before the first apply; a second apply would otherwise back up Dream OS
+  # itself and revert would restore nothing. Revert clears it.
+  [ -e "$BACKUP_ROOT/latest" ] || ln -sfn "$dir" "$BACKUP_ROOT/latest"
   say "Backup: $dir"
 }
 
@@ -640,10 +643,12 @@ apply_all() {
   apply_tk
   apply_panel
   apply_comp
-  apply_gtk
-  apply_app_theme_prefs
+  # Icons and cursor first: write_gtk_settings falls back to Adwaita for any
+  # theme folder that does not exist yet.
   apply_icons
   apply_cursor
+  apply_gtk
+  apply_app_theme_prefs
   if [ -f "$UNIT_DIR/dream-os-appearance.timer" ]; then
     install_sync
   fi
@@ -754,6 +759,8 @@ EOF
   done
   bash "$REPO/scripts/gtk-radius.sh" apply --quiet
   restart_panel
+  # The next `just macos` takes a fresh pre-change snapshot.
+  rm -f "$BACKUP_ROOT/latest"
   say "Reverted live appearance. Automatic sync is off; 'just macos' turns it back on."
 }
 

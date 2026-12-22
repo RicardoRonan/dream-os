@@ -35,8 +35,9 @@ if INJECT_CHORDS:
     CHORDS = {
         BTN_SIDE: (ec.KEY_LEFTALT, ec.KEY_LEFT),
         BTN_BACK: (ec.KEY_LEFTALT, ec.KEY_LEFT),
-        BTN_EXTRA: (ec.KEY_RIGHTALT, ec.KEY_RIGHT),
-        BTN_FORWARD: (ec.KEY_RIGHTALT, ec.KEY_RIGHT),
+        # Left Alt: on many layouts Right Alt is AltGr, and AltGr+Right is not Forward.
+        BTN_EXTRA: (ec.KEY_LEFTALT, ec.KEY_RIGHT),
+        BTN_FORWARD: (ec.KEY_LEFTALT, ec.KEY_RIGHT),
     }
     CHORD_NAMES = {
         BTN_SIDE: "alt+Left",

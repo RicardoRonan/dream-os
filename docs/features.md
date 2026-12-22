@@ -179,8 +179,10 @@ libegl-dev libgles-dev`.
 
 ## Hot corners (macOS-like)
 
-`install/06-hotcorners.sh` installs waycorner with top-left overview,
-bottom-right launcher and bottom-left lock. Other options:
+`install/06-hotcorners.sh` installs waycorner with the workspace overview at
+top-left and the App Library at bottom-right. There is no lock corner: it fired while reaching for the
+lower-left corner and locked again right after unlocking. Lock with `Super+L`.
+Other options:
 
 - **cosmic-hotcorners** (native libcosmic daemon) -
   <https://github.com/boloto1979/cosmic-hotcorners>. Build with a Rust toolchain:

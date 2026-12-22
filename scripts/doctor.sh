@@ -32,7 +32,7 @@ check "Papirus icons"       "test -d /usr/share/icons/Papirus"
 check "cursor theme installed" "test -d $HOME/.local/share/icons/WhiteSur-cursors -o -d $HOME/.local/share/icons/Vimix-cursors"
 check "icon theme is DreamOS or Monochrome" "gsettings get org.gnome.desktop.interface icon-theme | grep -qE 'DreamOS|Cosmic-Monochrome'"
 check "DreamOS theme installed" "test -f $HOME/.local/share/icons/DreamOS/index.theme"
-check "hicolor index complete" "grep -q '^\[scalable/apps\]' $HOME/.local/share/icons/hicolor/index.theme"
+check "hicolor index complete" "! test -f $HOME/.local/share/icons/hicolor/index.theme || grep -q '^\[scalable/apps\]' $HOME/.local/share/icons/hicolor/index.theme"
 
 echo "-- appearance --"
 check "header Compact" "grep -q Compact '$CFG/com.system76.CosmicTk/v1/header_size'"
@@ -53,6 +53,8 @@ check "panel full width / flush" "grep -qx true '$CFG/com.system76.CosmicPanel.P
 check "clock on the right" "grep -q CosmicAppletTime '$CFG/com.system76.CosmicPanel.Panel/v1/plugins_wings' && ! grep -q CosmicAppletTime '$CFG/com.system76.CosmicPanel.Panel/v1/plugins_center'"
 check "tray uses Status Hub" "grep -q cosmic-ext-applet-status-hub '$CFG/com.system76.CosmicPanel.Panel/v1/plugins_wings'"
 check "Status Hub installed" "test -f $HOME/.local/share/flatpak/exports/share/applications/io.github.marcelogomes90.cosmic-ext-applet-status-hub.desktop -o -f /var/lib/flatpak/exports/share/applications/io.github.marcelogomes90.cosmic-ext-applet-status-hub.desktop"
+# Only after `just ds4`.
+[ -f "$HOME/.config/systemd/user/ds4-battery-tray.service" ] && \
 check "Status Hub reads DS4 icon cache" "flatpak override --user --show io.github.marcelogomes90.cosmic-ext-applet-status-hub 2>/dev/null | grep -q '$HOME/.cache/dream-os/ds4-tray'"
 check "radius scale 8/10/12/14" "grep -q 'radius_xs: (8.0' '$CFG/com.system76.CosmicTheme.Dark/v2/corner_radii' && grep -q 'radius_l: (14.0' '$CFG/com.system76.CosmicTheme.Dark/v2/corner_radii'"
 check "GTK radius block" "grep -q 'dream-os-radius' $HOME/.config/gtk-4.0/gtk.css"
@@ -73,12 +75,16 @@ check "GTK/Qt follows COSMIC mode" "bash $HOME/.local/share/dream-os/appearance.
 check "SBC-XQ service" "systemctl --user is-enabled dream-os-bt-sbc-xq.service"
 
 echo "-- features --"
-check "stock COSMIC lock screen" "grep -q 'System(LockScreen)' '$CFG/com.system76.CosmicSettings.Shortcuts/v1/custom' && ! grep -q 'swaylock' '$CFG/com.system76.CosmicSettings.Shortcuts/v1/custom' && ! test -x $HOME/.local/bin/lock"
+check "stock COSMIC lock screen" "grep -q 'System(LockScreen)' '$CFG/com.system76.CosmicSettings.Shortcuts/v1/custom' && ! grep -qE 'swaylock|/\.local/bin/lock\"' '$CFG/com.system76.CosmicSettings.Shortcuts/v1/custom'"
+check "no lock hot corner" "! grep -qs '^\[lock\]' $HOME/.config/waycorner/config.toml"
 check "Clip Keep installed" "flatpak info --user io.github.marcelogomes90.cosmic-ext-applet-clip-keep >/dev/null 2>&1"
 check "Clip Keep bound"      "grep -q 'cosmic-ext-applet-clip-keep --toggle' '$CFG/com.system76.CosmicSettings.Shortcuts/v1/custom'"
 check "Quick Settings installed" "test -f $HOME/.local/share/flatpak/exports/share/applications/io.github.DrakRosmann.CosmicExtAppletQuickSettings.desktop -o -f /var/lib/flatpak/exports/share/applications/io.github.DrakRosmann.CosmicExtAppletQuickSettings.desktop"
 check "libinput-gestures"   "command -v libinput-gestures"
+# Optional Rust builds: check them only once they have been installed.
+[ -e "$HOME/.local/bin/cosmic-launcher" ] && \
 check "launcher animation" "test -x $HOME/.local/bin/cosmic-launcher && test -f $HOME/.local/share/dream-os/launcher-animation"
+[ -e "$HOME/.local/bin/cosmic-app-library" ] && \
 check "App Library animation" "test -x $HOME/.local/bin/cosmic-app-library && test -f $HOME/.local/share/dream-os/app-library-animation"
 if [ -f "$HOME/.config/systemd/user/dream-os-mouse-buttons.service" ]; then
   # Only present after "just mouse-chords"; native buttons need nothing.

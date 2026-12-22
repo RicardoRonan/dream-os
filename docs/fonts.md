@@ -38,5 +38,5 @@ font (`~/.config/cosmic/com.system76.CosmicTk/v1/interface_font`).
 
 ## Fallback
 
-If you skip SF Mono, **JetBrains Mono Nerd Font** is already installed and is a
-solid terminal font (it also ships prompt and tool glyphs).
+If you skip SF Mono, **JetBrains Mono Nerd Font** is a solid terminal font. `just
+rice` installs it user-space; otherwise install it from nerdfonts.com (it also ships prompt and tool glyphs).

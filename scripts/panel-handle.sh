@@ -53,6 +53,7 @@ check_version() {
   command -v dpkg-query >/dev/null 2>&1 || return 0
   local installed
   installed="$(dpkg-query -W -f='${Version}' cosmic-panel 2>/dev/null || true)"
+  installed="${installed#*:}"   # drop a Debian epoch
   case "$installed" in
     "$VERSION"*) ;;
     "") ;;

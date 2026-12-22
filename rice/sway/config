@@ -12,7 +12,9 @@ set $wp ~/.local/share/backgrounds/dream-os/dream-os-dark.png
 exec swaybg -i $wp -m fill
 exec waybar
 exec mako
-exec /usr/libexec/polkit-mate-authentication-agent-1
+# Polkit agent: the path differs by distro and package (mate-polkit on
+# Debian/Ubuntu, polkit-gnome on openSUSE), so start whichever is present.
+exec sh -c 'for a in /usr/libexec/polkit-mate-authentication-agent-1 /usr/lib/mate-polkit/polkit-mate-authentication-agent-1 /usr/libexec/polkit-gnome-authentication-agent-1 /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1; do [ -x "$a" ] && exec "$a"; done'
 exec blueman-applet
 exec nm-applet
 exec wl-paste --watch cliphist store
@@ -97,9 +99,16 @@ bindsym XF86AudioMute exec pactl set-sink-mute @DEFAULT_SINK@ toggle
 bindsym XF86MonBrightnessUp exec brightnessctl set +5%
 bindsym XF86MonBrightnessDown exec brightnessctl set 5%-
 bindsym $mod+Shift+e exec swaynag -t warning -m 'Exit Sway?' -B 'Yes' 'swaymsg exit'
-bindsym $mod+Shift+l exec swaylock -f -c 000000
+# Super+Escape, as on COSMIC. Super+Shift+L moves the window right.
+bindsym $mod+Escape exec swaylock -f -c 000000
 
 ### Window rules (floating)
 for_window [window_role="pop-up"] floating enable
 for_window [app_id="pavucontrol"] floating enable, resize set 720 560
 for_window [app_id="blueman-manager"] floating enable
+
+### Distro snippets
+# Debian/Ubuntu ship 50-systemd-user.conf here, which passes WAYLAND_DISPLAY
+# and XDG_CURRENT_DESKTOP to systemd and D-Bus so portals and D-Bus started
+# apps work. A missing directory is fine.
+include /etc/sway/config.d/*

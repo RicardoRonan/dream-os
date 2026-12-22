@@ -15,6 +15,7 @@ install:
     bash install/07-shortcuts.sh
     bash install/08-session.sh
     bash install/09-power-icons.sh
+    bash scripts/window-controls.sh apply
 
 # Pull the latest version and refresh the parts you already have installed
 update:
@@ -146,7 +147,7 @@ weylus:
 
 # Restore stock mako notifications (COSMIC owns the Notifications name)
 mako:
-    systemctl --user unmask --now mako.service
+    systemctl --user unmask mako.service
 
 # Open Clip Keep
 clip:
@@ -206,9 +207,13 @@ session:
 icons:
     bash install/09-power-icons.sh
 
-# Install the rice flavour (niri + DankMaterialShell, needs sudo for deps)
+# Install the rice flavour (Sway + Waybar on apt/zypper, niri + DankMaterialShell on dnf/pacman; needs sudo for deps)
 rice:
     bash rice/install-rice.sh
+
+# Remove the rice session, its service masks and autostart edits (needs sudo; keeps configs and packages)
+rice-remove:
+    bash rice/install-rice.sh remove
 
 # Only (re)copy the rice configs (user-space)
 rice-configs:
@@ -221,6 +226,15 @@ rice-dev:
 # Remove Dream OS files (keeps backups)
 uninstall:
     bash install/10-uninstall.sh
+
+# Patched greeter: centered login and lock screen fixes (needs Rust and sudo; log out and back in after)
+lock-screen:
+    bash scripts/greeter-center.sh build
+    bash scripts/greeter-center.sh install
+
+# Restore the stock greeter and lock screen (needs sudo)
+lock-screen-off:
+    bash scripts/greeter-center.sh rollback
 
 # Restore the login screen if the machine boots to a TTY (needs sudo)
 fix-login:
@@ -252,7 +266,7 @@ migrate:
 
 # Run a single migrate wizard step by number
 migrate-step N:
-    bash scripts/theme-wizard.sh --step N
+    bash scripts/theme-wizard.sh --step {{N}}
 
 # List migrate wizard steps
 migrate-list:

@@ -25,6 +25,8 @@ BASE="${WINDOW_CONTROLS_BASE:-Cosmic-Monochrome-Dark}"
 THEME="${WINDOW_CONTROLS_THEME:-DreamOS-Monochrome}"
 DEST="$HOME/.local/share/icons/$THEME"
 ACCENT_TEXT="${WINDOW_CONTROLS_ACCENT_TEXT:-#BEBEBEFF}"
+# Light mode needs a darker grey to stay readable on white.
+ACCENT_TEXT_LIGHT="${WINDOW_CONTROLS_ACCENT_TEXT_LIGHT:-#5A5A5AFF}"
 START='/* >>> dream-os-window-controls >>> */'
 USERJS_START='// >>> dream-os-window-controls >>>'
 USERJS_END='// <<< dream-os-window-controls <<<'
@@ -86,7 +88,10 @@ set_accent_text() {
   write_accent_state
   for f in "${accent_text_targets[@]}"; do
     mkdir -p "$(dirname "$f")"
-    printf 'Some("%s")\n' "$ACCENT_TEXT" > "$f"
+    case "$f" in
+      *CosmicTheme.Light/*) printf 'Some("%s")\n' "$ACCENT_TEXT_LIGHT" > "$f" ;;
+      *) printf 'Some("%s")\n' "$ACCENT_TEXT" > "$f" ;;
+    esac
   done
 }
 
@@ -118,12 +123,17 @@ EOF
 }
 
 install_theme() {
+  local parent=""
+  # Inherit the icon theme that was active before (normally DreamOS, which
+  # carries the WhiteSur app mappings), so only the window controls change.
+  [ -f "$STATE" ] && parent="$(sed -n 's/^PREV_OVERRIDE=//p' "$STATE")"
+  [ "$parent" = "$THEME" ] && parent=""
   mkdir -p "$DEST/scalable/actions" "$DEST/actions/symbolic"
   cat > "$DEST/index.theme" <<EOF
 [Icon Theme]
 Name=DreamOS Monochrome
 Comment=Monochrome icons with uniform thin window controls
-Inherits=$BASE
+Inherits=${parent:+$parent,}$BASE,hicolor
 Directories=scalable/actions,actions/symbolic
 
 [scalable/actions]

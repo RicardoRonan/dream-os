@@ -86,7 +86,7 @@ dark/light mode and rewrites the toolkit settings as soon as it changes:
   the drag and resize names the theme omits.
 - Fonts: SF Pro Text 10.5 (about 14px), JetBrainsMono Nerd Font 10.5.
 - Header bars: `Compact` density; interface density stays `Standard`.
-- Floating windows are clipped to the 12px theme radius, so app-drawn
+- Floating windows are clipped to the 14px window radius, so app-drawn
   borders (Firefox, OpenCode, Electron) follow the same corners. Tiled
   windows stay square.
 - A two-minute user timer resyncs the theme font/icon fields after COSMIC
@@ -102,8 +102,9 @@ dark/light mode and rewrites the toolkit settings as soon as it changes:
   those assets.
 
 Apply with `just macos`; revert the live settings with `just macos-revert`.
-Window controls are separate: `just window-controls` applies them, and
-`just window-controls-revert` restores the previous values.
+Window controls are applied by `just install` and the setup wizard, or on their
+own with `just window-controls`; `just window-controls-revert` restores the
+previous values. The GTK block is only written while they are on.
 The full profile is optional. The base theme still works without it.
 
 ## How it is applied

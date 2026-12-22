@@ -6,6 +6,7 @@
 #
 #   bash rice/install-rice.sh            # install + configure
 #   bash rice/install-rice.sh configs    # only (re)copy configs
+#   bash rice/install-rice.sh remove     # undo the session, masks and autostart edits
 set -uo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -105,11 +106,11 @@ install_niri() {
   case "$pm" in
     dnf)
       sudo dnf copr enable -y avengemedia/dms || warn "copr enable failed"
-      sudo dnf install -y niri dms matugen
+      sudo dnf install -y niri dms matugen kitty
       ;;
     pacman)
       sudo pacman -Syu --needed niri dms-shell-niri matugen xwayland-satellite \
-        xdg-desktop-portal-gnome xdg-desktop-portal-gtk
+        xdg-desktop-portal-gnome xdg-desktop-portal-gtk kitty
       ;;
   esac
   backup_and_copy "$RICE/niri" "$CFG/niri"
@@ -117,6 +118,44 @@ install_niri() {
     systemctl --user add-wants niri.service dms 2>/dev/null || true
   fi
   say "niri + DankMaterialShell configured."
+}
+
+# The bar, launcher and notifications draw their icons with JetBrainsMono Nerd
+# Font. No distro used here packages it everywhere, so install it user-space.
+install_nerd_font() {
+  if fc-list 2>/dev/null | grep -qi 'JetBrainsMono Nerd Font'; then
+    say "JetBrainsMono Nerd Font already installed."
+    return 0
+  fi
+  local dir="$HOME/.local/share/fonts/JetBrainsMonoNerd" tmp
+  tmp="$(mktemp -d)"
+  if curl -fsSL -o "$tmp/f.tar.xz" \
+       https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz &&
+     mkdir -p "$dir" && tar -xJf "$tmp/f.tar.xz" -C "$dir" --wildcards '*.ttf'; then
+    fc-cache -f "$dir" >/dev/null 2>&1 || true
+    say "Installed JetBrainsMono Nerd Font -> $dir"
+  else
+    warn "Could not install JetBrainsMono Nerd Font; bar icons will show as boxes."
+  fi
+  rm -rf "$tmp"
+}
+
+# Undo what install_sway did outside ~/.config/{sway,waybar,mako,wofi,niri}.
+# Those config folders and the packages are left for you to remove.
+remove_rice() {
+  sudo rm -f /usr/local/bin/dream-os-sway /usr/share/wayland-sessions/dream-os-sway.desktop
+  sudo sed -i 's#^Exec=/usr/local/bin/dream-os-sway$#Exec=sway#' \
+    /usr/share/wayland-sessions/sway.desktop 2>/dev/null || true
+  # mako stays masked: install/04-features.sh masks it so COSMIC keeps notifications.
+  systemctl --user unmask waybar.service 2>/dev/null || true
+  for a in blueman nm-applet; do
+    f="$HOME/.config/autostart/$a.desktop"
+    grep -qs 'disabled by Dream OS rice' "$f" && rm -f "$f"
+  done
+  # Undo `systemctl --user add-wants niri.service dms`.
+  rm -f "$HOME/.config/systemd/user/niri.service.wants/dms.service"
+  say "Rice session removed. Configs stay in ~/.config/{sway,waybar,mako,wofi,niri};"
+  say "remove the packages with your package manager if you no longer want them."
 }
 
 backup_and_copy() {
@@ -145,6 +184,10 @@ case "$pm" in
 esac
 
 case "${1:-all}" in
+  remove)
+    remove_rice
+    exit 0
+    ;;
   configs)
     if [ "$stack" = sway ]; then
       backup_and_copy "$RICE/sway" "$CFG/sway"; backup_and_copy "$RICE/waybar" "$CFG/waybar"
@@ -158,8 +201,9 @@ case "${1:-all}" in
       sway) install_sway "$pm" ;;
       niri) install_niri "$pm" ;;
     esac
+    install_nerd_font
     ;;
-  *) echo "usage: $0 [all|configs]"; exit 1 ;;
+  *) echo "usage: $0 [all|configs|remove]"; exit 1 ;;
 esac
 
 cat <<EOF

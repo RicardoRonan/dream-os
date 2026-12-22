@@ -1,7 +1,7 @@
 # Dream OS
 
 A clean, monochrome COSMIC desktop theme with a single, user-swappable accent —
-plus a **rice flavour** (niri + DankMaterialShell) for those who want to own the shell.
+plus a **rice flavour** (Sway + Waybar, or niri + DankMaterialShell) for those who want to own the shell.
 
 Pure grayscale base (true black `#000` / true white `#FFF`), hairline borders, one signal
 color, and a curated set of OS-like features. User-space first: nothing touches the
@@ -18,7 +18,7 @@ bootloader, kernel, or drivers.
 | Flavour | Stack | Runs on |
 |---|---|---|
 | **Theme** (default) | COSMIC desktop (RON theme + configs) | Pop!_OS / any distro with COSMIC |
-| **Rice** (`rice/`) | niri + DankMaterialShell + Matugen | any distro, alongside COSMIC |
+| **Rice** (`rice/`) | Sway + Waybar on Pop!_OS, Debian, Ubuntu and openSUSE; niri + DankMaterialShell on Fedora and Arch | alongside COSMIC |
 
 See [`rice/README.md`](rice/README.md) for the rice.
 
@@ -75,7 +75,7 @@ just install          # or: bash bootstrap.sh
 just theme
 just doctor
 
-# rice flavour (niri + DankMaterialShell)
+# rice flavour (Sway + Waybar on Pop!_OS; remove with just rice-remove)
 just rice
 ```
 
@@ -166,9 +166,11 @@ enable it.
 
 ## Window controls
 
-`just window-controls` installs a derived `DreamOS-Monochrome` icon theme that
-inherits the current Monochrome pack and replaces only the window-control
-glyphs. Every control uses `− □ ×`, a 16×16 box, and 1.5px strokes. GTK 3/4 get
+`just install`, the setup wizard's macOS step and `just window-controls` install
+a derived `DreamOS-Monochrome` icon theme that inherits your previous icon theme
+(normally DreamOS, with the WhiteSur app icons) and replaces only the
+window-control glyphs. `just update` re-applies them, and `just identity` keeps
+them. In light mode the glyphs and accent text switch to dark grey. Every control uses `− □ ×`, a 16×16 box, and 1.5px strokes. GTK 3/4 get
 hover-red close rules that survive COSMIC rewriting `gtk.css`. Firefox gets a
 titlebar override that replaces the glyph `background-image` and swaps in a red
 close icon on hover, with light and dark variants. The apply step also requests
@@ -222,7 +224,7 @@ configs/cosmic/      Dream OS .ron theme exports (source of truth)
 configs/icons/       COSMIC app ID -> WhiteSur icon map
 scripts/             appearance, icon map, gtk radius, doctor, greeter
 assets/              wallpapers, icons, bundled fonts (Inter)
-rice/                niri + DankMaterialShell flavour
+rice/                Sway/Waybar and niri/DankMaterialShell flavour
 docs/                updating, design, features, fonts, perf, greeter, animations
 patches/             cosmic-greeter, launcher, and App Library patches (Pop)
 CHANGELOG.md
@@ -230,8 +232,9 @@ CHANGELOG.md
 
 ## Notes
 
-- **User-space first.** Backups land beside originals as `<name>.bak.<ts>`, with a full
-  pre-change snapshot in `~/.dotfiles-backup-<ts>/`.
+- **User-space first.** Backups land beside originals as `<name>.bak.<ts>`, and
+  `just macos` keeps a snapshot of the pre-change appearance in
+  `~/.config/dream-os/backups/`.
 - Everything is idempotent; re-running is safe.
 - Themes are authored by importing `configs/cosmic/*.ron` via `cosmic-settings appearance import`.
 - `just uninstall` removes Dream OS user files (backups kept).

@@ -90,8 +90,16 @@ if [ -d /usr/share/icons/Papirus ]; then
     echo "NOTE: run once with sudo to set grey folders:"
     echo "  sudo papirus-folders -C grey --theme Papirus-Dark && sudo papirus-folders -C grey --theme Papirus-Light"
   fi
-  printf '"DreamOS"\n' > "$TK/icon_theme"
-  gsettings set org.gnome.desktop.interface icon-theme 'DreamOS' 2>/dev/null || true
+  # Keep an icon theme chosen by `just window-controls` (DreamOS-Monochrome
+  # carries the custom window buttons and inherits DreamOS).
+  ICON_THEME=DreamOS
+  OVERRIDE="$HOME/.local/share/dream-os/icon-theme"
+  if [ -s "$OVERRIDE" ]; then
+    t="$(tr -d '[:space:]' < "$OVERRIDE")"
+    [ -d "$HOME/.local/share/icons/$t" ] && ICON_THEME="$t"
+  fi
+  printf '"%s"\n' "$ICON_THEME" > "$TK/icon_theme"
+  gsettings set org.gnome.desktop.interface icon-theme "$ICON_THEME" 2>/dev/null || true
   # Install the override theme here so the setting never points at a missing
   # theme on a fresh install (09-power-icons re-copies it later).
   if [ -d "$REPO/assets/icons/DreamOS" ] && [ ! -d "$HOME/.local/share/icons/DreamOS" ]; then

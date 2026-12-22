@@ -35,7 +35,7 @@ step_desc()    { local n="$1"; case "$n" in
     3) echo "panel + dock geometry (macOS structure)" ;;
     4) echo "GTK/Qt/font sync, SBC-XQ, radius watch" ;;
     5) echo "system packages (Papirus, WhiteSur, WhiteSur-cursors) [needs sudo]" ;;
-    6) echo "WhiteSur icons + stock COSMIC grid for app/settings icons (macOS structure)" ;;
+    6) echo "WhiteSur icons, macOS structure and the Dream OS window buttons" ;;
     7) echo "GTK corner radii after theme change" ;;
     8) echo "final doctor verification" ;;
   esac; }
@@ -45,7 +45,7 @@ step_cmd()     { local n="$1"; case "$n" in
     3) echo "bash \"$ROOT/install/03-desktop.sh\"" ;;
     4) echo "bash \"$ROOT/install/05-crossapp.sh\"" ;;
     5) echo "sudo bash \"$ROOT/install/00-system-apt.sh\"" ;;
-    6) echo "bash \"$ROOT/scripts/install-whitesur.sh\" --icons-only && bash \"$ROOT/scripts/appearance.sh\" apply" ;;
+    6) echo "bash \"$ROOT/scripts/install-whitesur.sh\" --icons-only && bash \"$ROOT/scripts/appearance.sh\" apply && bash \"$ROOT/scripts/window-controls.sh\" apply" ;;
     7) echo "bash \"$ROOT/scripts/gtk-radius.sh\" apply" ;;
     8) echo "bash \"$ROOT/scripts/doctor.sh\"" ;;
   esac; }

@@ -69,7 +69,7 @@ Config locations (sources under `rice/`):
 | `Super+F` | fullscreen · `Super+Shift+Space` float |
 | `Super+V` | clipboard history (cliphist + wofi) |
 | `Print` | region screenshot to clipboard |
-| `Super+Shift+L` | lock (swaylock) |
+| `Super+Escape` | lock (swaylock) |
 | `Super+Shift+C` | reload the Sway config |
 | `Super+Shift+E` | exit Sway |
 

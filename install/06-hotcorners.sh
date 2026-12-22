@@ -14,7 +14,9 @@ if [ ! -x "$BIN" ]; then
 fi
 
 mkdir -p "$HOME/.config/waycorner"
-LOCK_CMD='["loginctl", "lock-session"]'
+# No lock corner: it fired while reaching for the lower-left corner, and after
+# unlocking the pointer was still there, so the screen locked again at once.
+# Lock with Super+L instead.
 cat > "$HOME/.config/waycorner/config.toml" <<EOF
 # Dream OS hot corners (macOS-like). Preview: waycorner --config ~/.config/waycorner/config.toml --preview
 
@@ -30,13 +32,6 @@ enter_command = ["cosmic-app-library"]
 locations = ["bottom_right"]
 size = 10
 timeout_ms = 250
-color = "#FF4C8DFF"
-
-[lock]
-enter_command = $LOCK_CMD
-locations = ["bottom_left"]
-size = 10
-timeout_ms = 400
 color = "#FF4C8DFF"
 EOF
 

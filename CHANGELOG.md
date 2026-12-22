@@ -15,8 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - WhiteSur icon theme via `scripts/install-whitesur.sh`, with
   `configs/icons/cosmic-app-map.tsv` mapping COSMIC app IDs to squircle icons.
   The cursor stays Vimix.
-- **Rice flavour** scaffold (`rice/`): niri + DankMaterialShell (+ Matugen), running
-  alongside COSMIC with Dank Greeter. See `rice/`.
+- **Rice flavour** scaffold (`rice/`): Sway + Waybar on apt/zypper systems, niri +
+  DankMaterialShell (+ Matugen) on dnf/pacman, running alongside COSMIC. The
+  login screen is not changed. See `rice/`.
 - Bundled fallback font (Inter) under `assets/fonts/`, installed to `~/.local/share/fonts`.
 - **Update command**: `just update` pulls and refreshes the installed copies of
   scripts and services. `docs/updating.md` covers installs, updates and every
@@ -96,11 +97,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Frosted glass now covers floating and maximized COSMIC windows
   (`frosted_windows` and `frosted_maximized_apps`), not just the dock. GTK and
   Electron apps may stay opaque because they draw their own window background.
-- Replaced "16 px everywhere" with a concentric radius scale: 6 px small
-  controls, 8 px inputs, 12 px windows, cards and dock, 16 px large sheets.
+- Replaced "16 px everywhere" with a concentric radius scale (since tuned to
+  8/10/12/14 px: 14 px windows, 12 px cards and dock).
   The top bar and tiled/maximized windows stay square.
 - Panel: full width and flush, XS height, opaque, clock at the far right.
-- Dock: 48 px icons (size L), 12 px radius (matches window corners), 0.5 opacity, 8 px padding and
+- Dock: 48 px icons (size L), 12 px radius (matches cards), 0.5 opacity, 8 px padding and
   spacing. The 4 px margin and 8 px reveal handle are kept for stacked displays.
 - Header bars: `Compact`; interface density stays `Standard`. Monospace is now
   JetBrainsMono Nerd Font or SF Mono, not Ubuntu Mono.
@@ -115,6 +116,55 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`pop-os/cosmic-panel#656`) in `docs/perf.md`.
 
 ### Fixed
+- **CosmicShot**: the annotation canvas no longer fails with "Couldn't find
+  foreign struct converter for 'cairo.Context'" on installs without
+  `python3-gi-cairo`; `just cosmicshot` installs the binding user-space. The
+  launcher also now separates `PYTHONPATH`, `GI_TYPELIB_PATH` and
+  `LD_LIBRARY_PATH` entries with `:`, so an existing value no longer corrupts
+  the path. Ported from the `feat/rust-rewrite` branch.
+- **Window buttons**: `just install`, the setup wizard's macOS step and
+  `just update` now apply the custom window controls; `just identity` and
+  `09-power-icons` no longer reset the icon theme and hide them. The
+  `DreamOS-Monochrome` theme inherits your previous icon theme (DreamOS and its
+  WhiteSur app icons) instead of only `Cosmic-Monochrome-Dark`. In light mode
+  the GTK glyphs and accent text use dark grey. The GTK block is written only
+  while the controls are on, so `just window-controls-revert` sticks.
+- **GTK 3**: maximized, tiled and fullscreen windows have square corners again.
+- **Appearance**: `just macos-revert` restores the state from before the first
+  `just macos`, not the previous Dream OS run. A fresh `just macos` no longer
+  writes `gtk-icon-theme-name=Adwaita`.
+- **Rice**: Super+Shift+L moves windows right again; lock is `Super+Escape`. The
+  bar shows its icons and seconds, `just rice` installs JetBrainsMono Nerd Font
+  and kitty for niri, the polkit agent starts on openSUSE, Sway loads the
+  distro's `config.d` snippets, and `just rice-remove` undoes the session.
+- `just migrate-step N` passes the step number; `just mako` no longer passes a
+  flag `unmask` ignores.
+- `just doctor` no longer fails on optional features you haven't installed or
+  on a missing hicolor index.
+- `just fix-login` repairs a dangling `display-manager.service` alias.
+- `just lock-screen-off` refuses to put an old greeter on a newer COSMIC.
+- `just compositor-corners` matches the short commit in the Debian version,
+  and `panel-handle.sh` accepts versions with a Debian epoch.
+- Mouse Forward sends Left Alt+Right, so it works where Right Alt is AltGr.
+- DS4 Xbox bridge: the D-pad is mapped.
+- **Lock screen**: the bottom-left hot corner no longer locks the session. It
+  fired while reaching for the corner, and after unlocking the pointer was still
+  there, so the screen locked again at once. Lock with `Super+L`.
+- **Lock screen**: `just update` now points `Super+L`, `Super+Escape` and
+  `Super+Ctrl+Q` at the stock COSMIC lock screen when they still call the
+  removed `~/.local/bin/lock` swaylock script, and removes an old lock hot
+  corner. `just doctor` checks both.
+- **Lock screen**: it could stop accepting both fingerprint and password until a
+  restart. A password prompt left over from the last unlock showed again at
+  the next lock, and pressing Enter in it left the field disabled behind
+  "Authenticating". The greeter patch now clears the prompt on lock and unlock
+  (backporting upstream `355fa90`) and re-enables the field when a submit cannot
+  reach PAM. Install with `just lock-screen`; `docs/greeter.md` explains how to
+  recover from a stuck lock screen without rebooting.
+- **Lock screen**: `scripts/greeter-center.sh` built the greeter, which also
+  draws the lock screen, from COSMIC 1.10.0 and installed it whatever COSMIC
+  version was present. It now targets 1.12.0 (`d01786a`) and stops when the
+  installed `cosmic-greeter` package is a different version.
 - `just uninstall` deleted the appearance backups, left timers enabled, kept the
   patched compositor, launcher and App Library, and left settings pointing at a
   deleted icon theme.

@@ -16,9 +16,17 @@ gtk-update-icon-cache -f -t "$DEST" >/dev/null 2>&1 || true
 
 TK="$HOME/.config/cosmic/com.system76.CosmicTk/v1"
 mkdir -p "$TK"
-printf '"DreamOS"\n' > "$TK/icon_theme"
-gsettings set org.gnome.desktop.interface icon-theme 'DreamOS' 2>/dev/null || true
+# Keep an icon theme chosen by `just window-controls` (DreamOS-Monochrome
+# carries the custom window buttons and inherits DreamOS).
+ICON_THEME=DreamOS
+OVERRIDE="$HOME/.local/share/dream-os/icon-theme"
+if [ -s "$OVERRIDE" ]; then
+  t="$(tr -d '[:space:]' < "$OVERRIDE")"
+  [ -d "$HOME/.local/share/icons/$t" ] && ICON_THEME="$t"
+fi
+printf '"%s"\n' "$ICON_THEME" > "$TK/icon_theme"
+gsettings set org.gnome.desktop.interface icon-theme "$ICON_THEME" 2>/dev/null || true
 
 pkill -x cosmic-panel 2>/dev/null || true
 pkill -f '^cosmic-app-library$' 2>/dev/null || true
-echo "Icon theme set to DreamOS (WhiteSur + Papirus + clearer lock/log-out/suspend/reboot/shutdown)."
+echo "Icon theme set to $ICON_THEME (WhiteSur + Papirus + clearer lock/log-out/suspend/reboot/shutdown)."

@@ -27,8 +27,11 @@ just update
 
 After that, `just update` does both. It refreshes the services you already have
 (appearance sync, GTK overrides, Bluetooth audio, session restore, mouse, DS4)
-and does not touch your panel layout, shortcuts or colours. Log out and back in,
-then run `just doctor`.
+and does not touch your panel layout, shortcuts or colours. The exception is
+the lock screen: lock keys that still call the removed swaylock script are
+switched to the stock COSMIC lock screen (the old file is kept as
+`custom.bak.<timestamp>`), and an old bottom-left lock hot corner is removed.
+Log out and back in, then run `just doctor`.
 
 To re-apply everything instead, run `just install`. That resets the panel, dock
 and custom shortcuts to the Dream OS defaults and switches to dark mode. The
@@ -47,13 +50,14 @@ Run only the ones that apply to you.
 | use the Sway session | `just rice` (installs the new launcher that finds the right GPU) |
 | applied boot tuning earlier | nothing; `just boot-tune-revert` now works with the saved state you already have |
 | installed the patched greeter twice with the old script | your backup may be the patched copy; restore stock with `sudo apt install --reinstall cosmic-greeter` |
+| installed the centered greeter before it targeted COSMIC 1.12 | your lock screen may be a 1.10 build; run `bash scripts/greeter-center.sh rollback`, or rebuild with `bash scripts/greeter-center.sh build` then `install`, and log out and back in |
 
 ## Optional features
 
 | Feature | Install | Remove |
 |---|---|---|
 | macOS profile (WhiteSur icons, sizes, fonts) | `just macos` | `just macos-revert` |
-| Thin window controls, red close on hover | `just window-controls` | `just window-controls-revert` |
+| Thin window controls, red close on hover (on by default since `just install` applies them) | `just window-controls` | `just window-controls-revert` |
 | Active app name in the panel (needs Rust) | `just active-window` | remove it in Settings -> Desktop -> Panel |
 | Launcher and App Library open animation (needs Rust) | `just panel-open-animation` | `just panel-open-animation-off` |
 | Invisible dock handle (needs Rust) | `just panel-handle` | `just panel-handle-off` |

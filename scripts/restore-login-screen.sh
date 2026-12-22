@@ -19,15 +19,24 @@ if [ ! -e "$GREETER" ]; then
   exit 1
 fi
 
-if [ -e "$LINK" ] || [ -L "$LINK" ]; then
+if [ -L "$LINK" ] && [ ! -e "$LINK" ]; then
+  # A dangling alias (e.g. to a removed display manager) also boots to a TTY.
+  ln -sf "$GREETER" "$LINK"
+  echo "Replaced dangling $LINK -> $GREETER"
+elif [ -e "$LINK" ]; then
   echo "display-manager.service already present -> $(readlink -f "$LINK" 2>/dev/null)"
+  case "$(readlink -f "$LINK" 2>/dev/null)" in
+    */cosmic-greeter.service) ;;
+    *) echo "It points at another display manager. To use COSMIC's login screen:"
+       echo "  sudo ln -sf $GREETER $LINK && sudo systemctl daemon-reload" ;;
+  esac
 else
   ln -sf "$GREETER" "$LINK"
   echo "Created $LINK -> $GREETER"
 fi
 
 systemctl daemon-reload
-systemctl enable cosmic-greeter >/dev/null 2>&1 || true
+systemctl enable cosmic-greeter >/dev/null || echo "warning: could not enable cosmic-greeter" >&2
 systemctl restart cosmic-greeter 2>/dev/null || systemctl start cosmic-greeter 2>/dev/null || true
 
 echo "cosmic-greeter: $(systemctl is-active cosmic-greeter 2>/dev/null)"

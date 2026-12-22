@@ -37,6 +37,7 @@ TARGETS=(
 )
 UNIT_DIR="$HOME/.config/systemd/user"
 STATE_DIR="$HOME/.local/share/dream-os"
+MODE_FILE="$HOME/.config/cosmic/com.system76.CosmicTheme.Mode/v1/is_dark"
 QUIET=0
 
 say() { [ "$QUIET" = 1 ] || printf '%s\n' "$*"; }
@@ -105,6 +106,9 @@ apply_one() {
   for entry in "${BLOCKS[@]}"; do
     IFS='|' read -r name begin end css <<< "$entry"
     if [ "$css" = controls ]; then
+      # Window controls are opt-in: only `just window-controls` writes this
+      # state file, and its revert deletes it.
+      [ -f "$STATE_DIR/window-controls.state" ] || continue
       case "$file" in
         *gtk-3.0*) css="$CSS_CONTROLS_GTK3" ;;
         *gtk-4.0*) css="$CSS_CONTROLS_GTK4" ;;
@@ -113,6 +117,11 @@ apply_one() {
     fi
     [ -f "$css" ] || { echo "gtk-radius: missing $css" >&2; exit 1; }
     body="$(cat "$css")"
+    # The glyph colours are tuned for dark headers; use the same light-mode
+    # colours as the -light icon variants from scripts/window-controls.sh.
+    if [ "$name" = controls ] && [ "$(tr -d '[:space:]' < "$MODE_FILE" 2>/dev/null)" = false ]; then
+      body="$(printf '%s\n' "$body" | sed 's/#CCCCCC/#5A5A5A/g; s/#FF6B6B/#D93025/g')"
+    fi
     expected="$(printf '%s\n\n%s\n%s\n%s' "$expected" "$begin" "$body" "$end")"
   done
 

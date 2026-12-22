@@ -24,7 +24,7 @@ check_version() {
   local installed
   installed="$(dpkg-query -W -f='${Version}' cosmic-comp 2>/dev/null || true)"
   case "$installed" in
-    *"$COMMIT"*) ;;
+    *"${COMMIT:0:7}"*) ;;   # Debian versions carry the short hash
     "") ;;
     *) die "cosmic-comp is $installed, patch is pinned to commit $COMMIT. Rebase the patch first." ;;
   esac
