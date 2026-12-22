@@ -94,7 +94,14 @@ pub fn apply(
             String::new()
         };
         let inherits = format!("{parent}{BASE},hicolor");
-        install_theme(&source, &destination, &inherits, THEME, &mut report, dry_run)?;
+        install_theme(
+            &source,
+            &destination,
+            &inherits,
+            THEME,
+            &mut report,
+            dry_run,
+        )?;
         set_theme(paths, compat, runner, dry_run, &mut report)?;
         let firefox = apply_firefox(paths, &destination, dry_run, &mut report)?;
         let state = State {
@@ -251,7 +258,10 @@ fn set_theme(
     // plain DreamOS theme back and the custom window buttons disappear.
     if !dry_run {
         std::fs::create_dir_all(paths.dream_state())?;
-        write_if_changed(&paths.dream_state().join("icon-theme"), format!("{THEME}\n"))?;
+        write_if_changed(
+            &paths.dream_state().join("icon-theme"),
+            format!("{THEME}\n"),
+        )?;
     }
     if !dry_run && runner.which("gsettings").is_some() {
         let _ = runner.run(

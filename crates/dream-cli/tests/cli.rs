@@ -1,3 +1,4 @@
+use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -8,6 +9,30 @@ fn repo() -> PathBuf {
         .unwrap()
 }
 
+/// A `dpkg-query` that reports COSMIC 1.12.0, so the commands that refuse to
+/// run without COSMIC also work on CI runners.
+const FAKE_DPKG_QUERY: &str = r#"#!/bin/sh
+case "$*" in *cosmic*) printf '1.12.0~1764000000~24.04~d01786a'; exit 0 ;; esac
+[ -x /usr/bin/dpkg-query ] && exec /usr/bin/dpkg-query "$@"
+exit 1
+"#;
+
+/// Lives outside the test home, so the "writes nothing" checks still see an
+/// empty home.
+fn fake_bin() -> &'static Path {
+    static DIR: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+    DIR.get_or_init(|| {
+        let name = format!("dream-cli-test-bin-{}", std::process::id());
+        let dir = std::env::temp_dir().join(name);
+        std::fs::create_dir_all(&dir).unwrap();
+        let script = dir.join("dpkg-query");
+        std::fs::write(&script, FAKE_DPKG_QUERY).unwrap();
+        let mode = std::fs::Permissions::from_mode(0o755);
+        std::fs::set_permissions(&script, mode).unwrap();
+        dir
+    })
+}
+
 fn run(home: &Path, args: &[&str]) -> std::process::Output {
     Command::new(env!("CARGO_BIN_EXE_dream"))
         .arg("--home")
@@ -15,7 +40,7 @@ fn run(home: &Path, args: &[&str]) -> std::process::Output {
         .arg("--repo")
         .arg(repo())
         .args(args)
-        .env("PATH", "/usr/bin:/bin")
+        .env("PATH", format!("{}:/usr/bin:/bin", fake_bin().display()))
         .output()
         .unwrap()
 }

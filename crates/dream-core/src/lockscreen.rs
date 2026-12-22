@@ -181,8 +181,7 @@ pub fn revert(paths: &Paths, system_root: &Path, dry_run: bool) -> Result<()> {
         // Copying over the running greeter fails with "Text file busy";
         // stage the backup beside it and rename, as install does.
         let staged = target.with_extension("dream-os.new");
-        std::fs::copy(&backup, &staged)
-            .with_context(|| format!("staging {}", backup.display()))?;
+        std::fs::copy(&backup, &staged).with_context(|| format!("staging {}", backup.display()))?;
         std::fs::rename(&staged, &target)?;
         let _ = std::fs::remove_file(paths.dream_state().join("lock-screen.commit"));
     }
